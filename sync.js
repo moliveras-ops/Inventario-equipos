@@ -125,6 +125,7 @@ function mezclarCfg(k, loc, rem) {       // primera sincronización de un dispos
   if (k === "cats" && Array.isArray(loc) && Array.isArray(rem)) return [...new Set([...rem, ...loc])];
   if (k === "firmas" && Array.isArray(loc) && Array.isArray(rem)) return [...rem, ...loc.filter(f => !rem.some(x => x.id === f.id))];
   if (k.startsWith("certSeq_")) return Math.max(+loc || 0, +rem || 0);
+  if (k === "inventarios" && Array.isArray(loc) && Array.isArray(rem)) return [...rem, ...loc.filter(v => !rem.some(x => x.id === v.id))];
   return rem;
 }
 

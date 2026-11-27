@@ -118,6 +118,23 @@
     .dvdat{flex:1 1 50%;padding:0}
   }
   .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:.9rem;color:var(--txt)}.chk input{width:auto}
+  /* Toma de inventario */
+  .invban{background:#ecfdf3;border:1px solid var(--ok);color:#05603a;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:.9rem;cursor:pointer;display:none}
+  .invok{color:var(--ok);font-weight:600}.invpend{color:var(--cal);font-weight:600}.invfuera{color:#6941c6;font-weight:600}
+  .ccats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 10px}
+  .ccats label{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--txt);margin:4px 0}.ccats input{width:auto}
+  dialog#dScan{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;background:#000;color:#fff}
+  #scWrap{position:relative;flex:1;min-height:0;overflow:hidden;background:#000}
+  #scVideo{width:100%;height:100%;object-fit:cover;display:block}
+  #scMarco{position:absolute;left:50%;top:50%;width:min(64vw,64vh,320px);aspect-ratio:1;transform:translate(-50%,-50%);border:3px solid #fff8;border-radius:16px;box-shadow:0 0 0 9999px #0006;transition:border-color .15s}
+  #scMarco.ok{border-color:#32d583}#scMarco.dup{border-color:#fdb022}#scMarco.err{border-color:#f97066}
+  #scRes{padding:10px 14px;min-height:64px;font-size:.95rem;background:#101828}
+  #scRes b{font-size:1.05rem}
+  .scbar{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#101828}
+  .scbar button{flex:1;padding:13px 8px}
+  #scCont{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;font-size:.85rem;z-index:2}
+  #scCont span{background:#000a;border-radius:8px;padding:6px 10px}
+  #toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#101828;color:#fff;padding:10px 16px;border-radius:10px;font-size:.92rem;z-index:60;box-shadow:0 4px 14px #0005;display:none;max-width:92vw;text-align:center}
   #login{position:fixed;inset:0;z-index:50;background:linear-gradient(160deg,var(--azul),#06233f);display:flex;align-items:center;justify-content:center;padding:16px}
   #login .box{background:#fff;border-radius:14px;padding:24px 20px;width:min(380px,100%);box-shadow:0 10px 30px #0006}
   #login img{display:block;height:56px;margin:0 auto 10px}
@@ -153,6 +170,7 @@
   <img src="logo-iqs.png" alt="IQS" onerror="this.style.display='none'">
   <h1>Inventario Equipos</h1>
   <button class="sec" onclick="abrirPrestamos()" title="Préstamos" style="position:relative">🔁<span class="bdg" id="pBdg"></span></button>
+  <button class="sec" onclick="abrirInventario()" title="Toma de inventario">📋</button>
   <button class="sec" onclick="abrirInforme()" title="Informe PDF">📄</button>
   <button class="sec" onclick="abrirGraficos()" title="Gráficos">📈</button>
   <button class="sec" onclick="abrirCats()" title="Categorías">🗂️</button>
@@ -171,6 +189,7 @@
       <button type="button" data-v="comp" onclick="setVista('comp')" title="Compacta">☰ Compacta</button>
     </div>
   </div>
+  <div class="invban" id="invBan" onclick="abrirInventario()"></div>
   <div class="aviso" id="pAviso" onclick="fEst.value='__prest';render()"></div>
   <div class="stats" id="stats"></div>
   <div id="lista"></div>
@@ -231,6 +250,7 @@
   <table class="det" id="dTabla" style="width:100%;border-collapse:collapse;margin-top:8px"></table>
   <div id="qrBox"></div>
   <div id="qrPie" style="text-align:center;font-size:.85rem;margin-top:-4px"></div>
+  <div id="dInvDet"></div>
   <div id="dPrest"></div>
   <div id="dCerts"></div>
   <div class="acts">
@@ -247,8 +267,9 @@
 
 <!-- Menú -->
 <dialog id="dMenu"><div class="dlg">
-  <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.17</small></h2>
+  <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.18</small></h2>
   <div style="display:grid;gap:8px">
+    <button onclick="abrirInventario()">📋 Toma de inventario (escaneo QR)</button>
     <button onclick="abrirPrestamos()">🔁 Préstamos y devoluciones</button>
     <button onclick="exportarExcel()">📊 Exportar Excel</button>
     <button onclick="abrirInforme()">📄 Informe PDF (con filtros)</button>
@@ -404,6 +425,65 @@
 
 <!-- Préstamos -->
 <!-- Visor de documentos: muestra el PDF / Excel y permite descargarlo -->
+<!-- Toma de inventario -->
+<dialog id="dInv" class="ancho"><div class="dlg">
+  <div id="invLista">
+    <h2>📋 Toma de inventario</h2>
+    <div class="hint" style="font-size:.85rem">Inicia un evento de inventario y escanea los QR de las etiquetas uno tras otro: cada equipo queda registrado como encontrado. Al terminar obtienes el informe de encontrados y faltantes.</div>
+    <div class="acts" style="justify-content:flex-start"><button onclick="invNuevoForm()">➕ Nuevo inventario</button></div>
+    <div id="invNuevo" style="display:none" class="pgrp">
+      <h3 style="margin-top:0">Nuevo evento de inventario</h3>
+      <div class="grid2">
+        <div><label>Nombre *</label><input id="iv_nom"></div>
+        <div><label>Lugar / bodega</label><input id="iv_ubic" placeholder="Bodega Concepción…"></div>
+      </div>
+      <label class="chk"><input type="checkbox" id="iv_act"> Actualizar la "Ubicación / responsable" de los equipos escaneados con este lugar</label>
+      <label>Categorías a inventariar</label>
+      <div class="ccats" id="iv_cats"></div>
+      <div class="hint">Los equipos "Dado de baja" no se cuentan como esperados.</div>
+      <div class="acts"><button class="sec" onclick="invNuevo.style.display='none'">Cancelar</button><button onclick="invCrear()">Iniciar inventario</button></div>
+    </div>
+    <div id="invEvsL" style="margin-top:10px"></div>
+    <div class="acts"><button class="sec" onclick="dInv.close()">Cerrar</button></div>
+  </div>
+  <div id="invEv" style="display:none">
+    <h2 id="ivTit"></h2>
+    <div class="hint" id="ivInfo" style="font-size:.85rem"></div>
+    <div class="evbar" style="height:12px"><i id="ivBar"></i></div>
+    <div class="stats" id="ivStats"></div>
+    <div class="acts" id="ivAcciones" style="justify-content:flex-start;margin-top:4px">
+      <button onclick="invEscanear()" style="font-size:1.05rem;padding:12px 18px">📷 Escanear QR</button>
+      <button class="sec" onclick="invManual()">⌨️ Ingresar N° de serie</button>
+    </div>
+    <div class="ptabs" id="ivTabs"></div>
+    <input id="ivQ" placeholder="Buscar en la lista…" oninput="invPintarLista()" style="margin:6px 0">
+    <div class="plist" id="ivLista" style="max-height:max(260px,calc(92vh - 470px))"></div>
+    <div class="acts">
+      <button class="sec" onclick="invVolver()">← Inventarios</button>
+      <button class="sec" onclick="invExcel()">📊 Excel</button>
+      <button class="sec" id="ivPdfBtn" onclick="invPDF()">📄 Informe PDF</button>
+      <button class="del" id="ivCerrarBtn" onclick="invCerrar()">Cerrar inventario</button>
+      <button class="sec" id="ivReabrirBtn" onclick="invReabrir()">Reabrir</button>
+    </div>
+  </div>
+</div></dialog>
+
+<!-- Escáner continuo de QR -->
+<dialog id="dScan" onclose="scDetener()"><div style="display:flex;flex-direction:column;height:100%">
+  <div id="scWrap">
+    <video id="scVideo" playsinline muted autoplay></video>
+    <div id="scMarco"></div>
+    <div id="scCont"><span id="scEv"></span><span id="scNum"></span></div>
+  </div>
+  <div id="scRes">Apunta la cámara al código QR de la etiqueta.</div>
+  <div class="scbar">
+    <button class="sec" id="scLuzBtn" onclick="scLinterna()" style="display:none;flex:0 0 auto">🔦</button>
+    <button class="sec" onclick="invManual()">⌨️ Serie</button>
+    <button onclick="dScan.close()">✓ Terminar</button>
+  </div>
+</div></dialog>
+<div id="toast"></div>
+
 <dialog id="dVisor" class="visor" onclose="vsCerrar()"><div class="dlg">
   <h2 id="vsTit"></h2>
   <div id="vsCuerpo"></div>
@@ -525,9 +605,10 @@ window.InvApp={
   local:{get:dbGetL,put:dbPutL,del:dbDelL,all:dbAll,cfgAll,cfgSet:cfgSetL,docGet:docGetL,docPut:docPutL,docDel:docDelL,docAll,
     async pendBorr(v){if(v)return cfgSetL("_pendBorr",v);return (await cfgGet("_pendBorr"))||[];}},
   async refrescar(){
-    equipos=await dbAll();cats=(await cfgGet("cats"))||cats;await cargarFirmas();
+    equipos=await dbAll();cats=(await cfgGet("cats"))||cats;await cargarFirmas();await cargarInvs();
     llenarSelects();render();
     if(dDet.open&&actual)ver(actual);
+    if(dInv.open)invPintar();
     if(dCats.open)pintarCats();
     if(dPres.open)pintarPres();
     if(dFirmas.open)pintarFirmas();
@@ -547,6 +628,7 @@ window.InvApp={
   await abrirDB();
   cats = (await cfgGet("cats")) || CATS_DEF.slice();
   equipos = await dbAll();
+  await cargarInvs();
   // Migración de versión anterior: si no había serie, usar el código interno
   for(const e of equipos){ if(!e.serie && e.cod){ e.serie=e.cod; await dbPut(e); } }
   llenarSelects(); render();
@@ -554,7 +636,14 @@ window.InvApp={
   if("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").then(r=>r&&r.update()).catch(()=>{});
 })();
 window.addEventListener("hashchange",abrirHash);
-function abrirHash(){if(!autorizado)return;const m=location.hash.match(/eq=([^&]+)/);if(m)ver(decodeURIComponent(m[1]));}
+function abrirHash(){if(!autorizado)return;const m=location.hash.match(/eq=([^&]+)/);if(!m)return;
+  const id=decodeURIComponent(m[1]);
+  // Con un inventario en curso en este dispositivo, abrir el QR con la cámara del teléfono también registra el equipo
+  if(invActivo()&&equipos.some(x=>x.id===id||x.serie===id)){
+    try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+    invRegistrar(id).then(r=>{toast(invMsg(r).txt);ver(id);});return;
+  }
+  ver(id);}
 
 const opts=(arr,todos)=>(todos?`<option value="">${todos}</option>`:"")+arr.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("");
 function llenarSelects(){
@@ -629,7 +718,8 @@ function aplicarVista(){
 }
 function render(){
   aplicarVista();
-  if(!autorizado){lista.innerHTML="";stats.innerHTML="";pAviso.style.display="none";pBdg.style.display="none";return;}
+  if(!autorizado){lista.innerHTML="";stats.innerHTML="";pAviso.style.display="none";pBdg.style.display="none";invBan.style.display="none";return;}
+  invBanner();
   const l=filtrados();
   const pend=equipos.filter(e=>prestActivo(e)),atr=pend.filter(e=>prestVencido(prestActivo(e)));
   pBdg.textContent=pend.length;pBdg.style.display=pend.length?"block":"none";pBdg.style.background=atr.length?"var(--baja)":"#6941c6";
@@ -739,6 +829,7 @@ async function guardar(ev){
     if(m.tfrec!==e.frec||m.tdiam!==e.diam){m.tfrec=e.frec;m.tdiam=e.diam;m.act=new Date().toISOString();await dbPut(m);}
   }
   equipos=await dbAll(); dForm.close(); render(); ver(e.id);
+  invTrasGuardar(equipos.find(x=>x.id===e.id));
 }
 async function eliminar(){
   if(!confirm("¿Eliminar definitivamente este equipo? (Si ya no se usa, mejor márcalo como 'Dado de baja')"))return;
@@ -768,7 +859,7 @@ function ver(id){
   btnCal.style.display=certVigente(e)?"":"none";
   btnFab.style.display=e.fabArch?"":"none";
   btnCertCal.style.display=esMedidor(e)&&e.est!=="Dado de baja"?"":"none";
-  pintarPrestDet(e);
+  pintarPrestDet(e);invPintarDet(e);
   const cc=(e.certs||[]).slice().reverse();
   dCerts.innerHTML=cc.length?`<h3>Certificados de calibración emitidos</h3>`+cc.map(c=>`<div class="catrow" style="font-size:.88rem;border-bottom:1px solid var(--gris);padding:4px 0">
     <span><b>${esc(numCert(c,e))}</b> · ${fmt(c.fecha)} · <span style="color:${c.cumple?"var(--ok)":"var(--baja)"};font-weight:600">${c.cumple?"Conforme":"No conforme"}</span></span>
@@ -1662,6 +1753,292 @@ function excelPrestamos(){
   verExcel(wb,`Prestamos_Equipos_${hoy()}.xlsx`,`Préstamos de equipos (${l.length} registros)`);
 }
 
+/* ---------- Toma de inventario (escaneo continuo de QR) ---------- */
+// Eventos en config "inventarios": {id,nom,ubic,actUbic,cats[],creado,por,cerrado,esperados[],desc[]}
+// Cada equipo encontrado guarda su registro en e.inv[idEvento] = {f,por,ubic} (se sincroniza con el equipo)
+let invEvs=[],invVer=null,invTab="pend";
+const INV_KEY="inv_evento_activo";
+async function cargarInvs(){invEvs=(await cfgGet("inventarios"))||[];}
+async function guardarInvs(){await cfgSet("inventarios",invEvs);}
+const invUsuario=()=>(window.Sync&&window.Sync.email)||"";
+function invActivo(){let id=null;try{id=localStorage.getItem(INV_KEY);}catch(e){}
+  return invEvs.find(v=>v.id===id&&!v.cerrado)||null;}
+function invSetActivo(id){try{id?localStorage.setItem(INV_KEY,id):localStorage.removeItem(INV_KEY);}catch(e){}}
+const invEvt=()=>invEvs.find(v=>v.id===invVer);
+const invReg=(e,ev)=>e.inv&&e.inv[ev.id];
+const invEnAlcance=(e,ev)=>ev.cerrado&&ev.esperados?ev.esperados.includes(e.id):(e.est!=="Dado de baja"&&(!ev.cats||!ev.cats.length||ev.cats.includes(e.cat)));
+const invEsperados=ev=>equipos.filter(e=>invEnAlcance(e,ev));
+function invResumen(ev){
+  const esp=invEsperados(ev),enc=esp.filter(e=>invReg(e,ev)),pend=esp.filter(e=>!invReg(e,ev));
+  const fuera=equipos.filter(e=>invReg(e,ev)&&!invEnAlcance(e,ev));
+  return {esp,enc,pend,fuera,prest:pend.filter(e=>prestActivo(e)),desc:ev.desc||[]};
+}
+const fHora=iso=>{if(!iso)return "";const d=new Date(iso);return fmt(fechaLocal(d))+" "+d.toTimeString().slice(0,5);};
+const fechaLocal=d=>new Date(d.getTime()-d.getTimezoneOffset()*60000).toISOString().slice(0,10);
+
+function toast(txt,ms=2600){toastEl().textContent=txt;toastEl().style.display="block";clearTimeout(toast.t);toast.t=setTimeout(()=>toastEl().style.display="none",ms);}
+const toastEl=()=>document.getElementById("toast");
+
+function invBanner(){
+  const ev=invActivo();
+  if(!ev){invBan.style.display="none";return;}
+  const r=invResumen(ev);
+  invBan.style.display="block";
+  invBan.innerHTML=`📋 Inventario en curso: <b>${esc(ev.nom)}</b> · ${r.enc.length} de ${r.esp.length} encontrados — toca para escanear`;
+}
+
+/* Diálogo */
+function abrirInventario(){dMenu.open&&dMenu.close();const a=invActivo();invVer=a?a.id:null;invNuevo.style.display="none";invPintar();dInv.open||dInv.showModal();}
+function invVolver(){invVer=null;invPintar();}
+function invPintar(){
+  const ev=invEvt();
+  invLista.style.display=ev?"none":"";invEv.style.display=ev?"":"none";
+  if(!ev){
+    const l=invEvs.slice().sort((a,b)=>(!!a.cerrado-!!b.cerrado)||(b.creado||"").localeCompare(a.creado||""));
+    invEvsL.innerHTML=l.length?l.map(v=>{const r=invResumen(v),pc=r.esp.length?Math.round(r.enc.length/r.esp.length*100):0;
+      return `<div class="pgrp" style="cursor:pointer" onclick="invAbrir('${v.id}')">
+      <b>${esc(v.nom)}</b> ${v.cerrado?'<span class="tag" style="background:#475467">Cerrado</span>':'<span class="tag Operativo">En curso</span>'}${invActivo()?.id===v.id?' <span class="tag" style="background:var(--azul2)">Activo en este dispositivo</span>':""}<br>
+      <small>${v.ubic?esc(v.ubic)+" · ":""}Inicio: ${fHora(v.creado)}${v.cerrado?" · Cierre: "+fHora(v.cerrado):""}</small>
+      <div class="evbar"><i style="width:${pc}%"></i></div>
+      <small><b>${r.enc.length} de ${r.esp.length}</b> encontrados (${pc}%) · <span class="invpend">${r.pend.length} faltantes</span>${r.fuera.length?` · <span class="invfuera">${r.fuera.length} fuera de alcance</span>`:""}${r.desc.length?` · <span class="venc">${r.desc.length} QR no reconocidos</span>`:""}</small></div>`;}).join("")
+      :'<p style="text-align:center;color:#667085;margin:24px 0">Aún no hay inventarios. Toca "Nuevo inventario" para empezar.</p>';
+    return;
+  }
+  const r=invResumen(ev),pc=r.esp.length?r.enc.length/r.esp.length*100:0;
+  ivTit.textContent="📋 "+ev.nom;
+  ivInfo.innerHTML=[ev.ubic?"Lugar: <b>"+esc(ev.ubic)+"</b>":"",`Categorías: ${ev.cats&&ev.cats.length?ev.cats.map(esc).join(", "):"Todas"}`,`Inicio: ${fHora(ev.creado)}${ev.por?" ("+esc(ev.por)+")":""}`,ev.cerrado?`<b>Cerrado: ${fHora(ev.cerrado)}</b>`:"",ev.actUbic&&ev.ubic?"Actualiza la ubicación de los equipos escaneados":""].filter(Boolean).join(" · ");
+  ivBar.style.width=pc+"%";
+  ivStats.innerHTML=`<div>Esperados: <b>${r.esp.length}</b></div><div>Encontrados: <b class="invok">${r.enc.length}</b></div><div>Faltantes: <b class="invpend">${r.pend.length}</b></div>${r.prest.length?`<div>Faltantes en préstamo: <b style="color:#6941c6">${r.prest.length}</b></div>`:""}<div>Fuera de alcance: <b class="invfuera">${r.fuera.length}</b></div><div>QR no reconocidos: <b class="venc">${r.desc.length}</b></div>`;
+  ivAcciones.style.display=ev.cerrado?"none":"";
+  ivCerrarBtn.style.display=ev.cerrado?"none":"";ivReabrirBtn.style.display=ev.cerrado?"":"none";
+  const tabs=[["pend","Faltantes",r.pend.length],["enc","Encontrados",r.enc.length],["fuera","Fuera de alcance",r.fuera.length],["desc","No reconocidos",r.desc.length]];
+  ivTabs.innerHTML=tabs.map(([k,t,n])=>`<button class="${invTab===k?"on":""}" onclick="invTab='${k}';invPintar()">${t} <small>${n}</small></button>`).join("");
+  invPintarLista();
+}
+function invPintarLista(){
+  const ev=invEvt();if(!ev)return;const r=invResumen(ev),q=ivQ.value.toLowerCase().trim();
+  if(invTab==="desc"){
+    const l=r.desc.filter(c=>!q||c.toLowerCase().includes(q));
+    ivLista.innerHTML=l.length?l.map(c=>`<div class="evit"><span>❓ ${esc(c)}</span><span class="st"><button class="sec" style="padding:4px 10px" onclick="invCrearDesde('${esc(c).replace(/'/g,"&#39;")}')">Crear equipo</button></span></div>`).join(""):'<p style="text-align:center;color:#667085">Sin códigos no reconocidos.</p>';
+    return;
+  }
+  const l=(invTab==="pend"?r.pend:invTab==="enc"?r.enc:r.fuera)
+    .filter(e=>!q||[e.serie,e.marca,e.modelo,e.cat,e.ubic].join(" ").toLowerCase().includes(q))
+    .sort((a,b)=>invTab==="enc"?(invReg(b,ev).f||"").localeCompare(invReg(a,ev).f||""):(a.cat+a.serie).localeCompare(b.cat+b.serie,"es",{numeric:true}));
+  ivLista.innerHTML=l.length?l.map(e=>{const g=invReg(e,ev),p=prestActivo(e);
+    return `<div class="evit"><a href="#" onclick="invVerEq('${e.id}');return false">${ICONOS[e.cat]||"🔧"} S/N ${esc(e.serie)}</a> <small>${esc([e.cat,e.marca,e.modelo].filter(Boolean).join(" · "))}${e.ubic?" · "+esc(e.ubic):""}</small>
+    <span class="st">${g?`<span class="invok">✓ ${fHora(g.f)}</span>${g.por?` <small style="font-weight:normal;color:#667085">${esc(g.por.split("@")[0])}</small>`:""}${ev.cerrado?"":` <button class="sec" style="padding:2px 8px" title="Quitar registro" onclick="invQuitar('${e.id}')">↶</button>`}`
+      :`${p?`<span style="color:#6941c6">⏳ En préstamo: ${esc(p.quien)}</span>`:'<span class="invpend">Faltante</span>'}${ev.cerrado?"":` <button style="padding:2px 8px" title="Marcar encontrado" onclick="invMarcar('${e.id}')">✓</button>`}`}</span></div>`;}).join("")
+    :`<p style="text-align:center;color:#667085">${invTab==="pend"?"¡No faltan equipos!":"Sin equipos."}</p>`;
+}
+function invVerEq(id){ver(id);}
+function invNuevoForm(){
+  iv_nom.value="Inventario "+fmt(hoy());iv_ubic.value="";iv_act.checked=false;
+  iv_cats.innerHTML=cats.map(c=>`<label><input type="checkbox" value="${esc(c)}" checked> ${esc(c)} (${equipos.filter(e=>e.cat===c&&e.est!=="Dado de baja").length})</label>`).join("");
+  invNuevo.style.display="";iv_nom.focus();
+}
+async function invCrear(){
+  const nom=iv_nom.value.trim();if(!nom)return iv_nom.focus();
+  const cs=[...iv_cats.querySelectorAll("input:checked")].map(x=>x.value);
+  if(!cs.length)return alert("Selecciona al menos una categoría.");
+  const ev={id:"inv_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nom,ubic:iv_ubic.value.trim(),actUbic:iv_act.checked,
+    cats:cs.length===cats.length?[]:cs,creado:new Date().toISOString(),por:invUsuario(),cerrado:null,desc:[]};
+  invEvs.push(ev);await guardarInvs();invSetActivo(ev.id);invVer=ev.id;invTab="pend";invNuevo.style.display="none";invPintar();render();
+}
+function invAbrir(id){invVer=id;invTab="pend";ivQ.value="";const ev=invEvt();if(ev&&!ev.cerrado)invSetActivo(id);invPintar();render();}
+async function invCerrar(){
+  const ev=invEvt(),r=invResumen(ev);
+  if(!confirm(`¿Cerrar el inventario "${ev.nom}"?\n\nEncontrados: ${r.enc.length} de ${r.esp.length}\nFaltantes: ${r.pend.length}\n\nLuego podrás descargar el informe. Se puede reabrir si es necesario.`))return;
+  ev.esperados=r.esp.map(e=>e.id);ev.cerrado=new Date().toISOString();ev.porCierre=invUsuario();
+  await guardarInvs();if(invActivo()?.id===ev.id||!invActivo())invSetActivo(null);invPintar();render();
+}
+async function invReabrir(){const ev=invEvt();ev.cerrado=null;delete ev.esperados;await guardarInvs();invSetActivo(ev.id);invPintar();render();}
+async function invMarcar(id){const ev=invEvt();const r=await invRegistrar(id,ev);toast(invMsg(r).txt);invPintar();}
+async function invQuitar(id){
+  const ev=invEvt(),e=equipos.find(x=>x.id===id);if(!e||!invReg(e,ev))return;
+  if(!confirm(`¿Quitar el registro de S/N ${e.serie} de este inventario?`))return;
+  delete e.inv[ev.id];await dbPut(e);invPintar();render();
+}
+function invCrearDesde(cod){
+  const ev=invEvt();
+  editar();e_serie.value=cod;if(ev&&ev.ubic)e_ubic.value=ev.ubic;toggleAsocTrans(false);
+  // al guardar el nuevo equipo se registra en el inventario y se quita de "no reconocidos"
+  invCrearDesde.pend={ev:ev&&ev.id,cod};
+}
+async function invTrasGuardar(e){
+  const p=invCrearDesde.pend;if(!p||!e||limpiaSerie(e.serie)!==limpiaSerie(p.cod))return;
+  invCrearDesde.pend=null;const ev=invEvs.find(v=>v.id===p.ev);if(!ev)return;
+  ev.desc=(ev.desc||[]).filter(c=>c!==p.cod);await guardarInvs();await invRegistrar(e.id,ev);if(dInv.open)invPintar();
+}
+
+/* Registro de un código leído */
+function invCodigo(txt){
+  txt=String(txt||"").trim();
+  const m=txt.match(/[#?&]eq=([^&#\s]+)/);
+  if(m){try{return decodeURIComponent(m[1]);}catch(e){return m[1];}}
+  return txt;
+}
+function invBuscar(cod){
+  return equipos.find(x=>x.id===cod)||equipos.find(x=>x.serie===cod)||equipos.find(x=>limpiaSerie(x.serie)===limpiaSerie(cod));
+}
+async function invRegistrar(txt,ev){
+  ev=ev||invActivo();if(!ev)return {tipo:"sinev"};
+  const cod=invCodigo(txt);if(!cod)return {tipo:"vacio"};
+  const e=invBuscar(cod);
+  if(!e){ev.desc=ev.desc||[];if(!ev.desc.includes(cod)){ev.desc.push(cod);await guardarInvs();}return {tipo:"desc",cod};}
+  if(invReg(e,ev))return {tipo:"dup",e,ev};
+  e.inv=Object.assign({},e.inv,{[ev.id]:{f:new Date().toISOString(),por:invUsuario(),ubic:ev.ubic||""}});
+  if(ev.actUbic&&ev.ubic)e.ubic=ev.ubic;
+  await dbPut(e);render();
+  return {tipo:invEnAlcance(e,ev)?"ok":"fuera",e,ev};
+}
+function invMsg(r){
+  const d=e=>`S/N ${e.serie} · ${[e.cat,e.marca,e.modelo].filter(Boolean).join(" ")}`;
+  switch(r.tipo){
+    case "ok":return {c:"ok",txt:"✓ Registrado: "+d(r.e)};
+    case "fuera":return {c:"dup",txt:"⚠️ Registrado (fuera de alcance"+(r.e.est==="Dado de baja"?", dado de baja":"")+"): "+d(r.e)};
+    case "dup":return {c:"dup",txt:"↺ Ya estaba registrado: "+d(r.e)+" ("+fHora(invReg(r.e,r.ev).f)+")"};
+    case "desc":return {c:"err",txt:"❓ QR no reconocido: "+r.cod};
+    case "sinev":return {c:"err",txt:"No hay inventario en curso."};
+    default:return {c:"err",txt:"Código vacío."};
+  }
+}
+
+/* Estado en la ficha del equipo */
+function invPintarDet(e){
+  const ev=invActivo();
+  if(!ev){dInvDet.innerHTML="";return;}
+  const g=invReg(e,ev);
+  dInvDet.innerHTML=`<div class="pgrp" style="margin-top:8px;${g?"border-color:var(--ok)":""}">📋 <b>${esc(ev.nom)}</b><br>`+
+    (g?`<span class="invok">✓ Inventariado el ${fHora(g.f)}</span>${g.por?` <small>por ${esc(g.por)}</small>`:""}`
+      :`<span class="invpend">Aún no inventariado</span> <button style="padding:6px 12px;margin-left:6px" onclick="invMarcarDet('${e.id}')">✓ Marcar inventariado</button>`)+`</div>`;
+}
+async function invMarcarDet(id){const r=await invRegistrar(id);toast(invMsg(r).txt);ver(id);if(dInv.open)invPintar();}
+
+/* Ingreso manual (sin cámara o etiqueta dañada) */
+async function invManual(){
+  const ev=invActivo()||invEvt();if(!ev||ev.cerrado)return;
+  const v=prompt("N° de serie del equipo:");if(!v||!v.trim())return;
+  const r=await invRegistrar(v.trim(),ev);scMostrar(r);if(!dScan.open)toast(invMsg(r).txt);if(dInv.open)invPintar();
+}
+
+/* ---------- Escáner de cámara ---------- */
+let scStream=null,scDet=null,scLoop=null,scUlt={cod:"",t:0},scOcupado=false,scCanvas=null,scTrack=null,scLuz=false;
+function cargarJsQR(){
+  if(window.jsQR)return Promise.resolve(window.jsQR);
+  return new Promise((ok,err)=>{const sc=document.createElement("script");
+    sc.src="https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js";sc.onload=()=>ok(window.jsQR);sc.onerror=err;document.head.appendChild(sc);});
+}
+async function invEscanear(){
+  const ev=invEvt();if(!ev||ev.cerrado)return;invSetActivo(ev.id);
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return alert("Este navegador no permite usar la cámara. Usa \"Ingresar N° de serie\".");
+  scEv.textContent="📋 "+ev.nom;scContador();
+  scRes.innerHTML="Apunta la cámara al código QR de la etiqueta.";scMarco.className="";
+  dScan.showModal();
+  const libQR=("BarcodeDetector" in window)?null:cargarJsQR().catch(()=>null);   // se descarga en paralelo con la cámara
+  try{
+    scStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1280},height:{ideal:720}},audio:false});
+  }catch(e){dScan.close();return alert("No se pudo abrir la cámara: "+(e.name==="NotAllowedError"?"permiso denegado. Habilita la cámara para esta página en la configuración del navegador.":e.message));}
+  scVideo.srcObject=scStream;try{const pl=scVideo.play();pl&&pl.catch(()=>{});}catch(e){}
+  scTrack=scStream.getVideoTracks()[0];scLuz=false;
+  try{const cap=scTrack.getCapabilities&&scTrack.getCapabilities();scLuzBtn.style.display=cap&&cap.torch?"":"none";}catch(e){scLuzBtn.style.display="none";}
+  scDet=null;
+  if("BarcodeDetector" in window){try{const f=await BarcodeDetector.getSupportedFormats();if(f.includes("qr_code"))scDet=new BarcodeDetector({formats:["qr_code"]});}catch(e){}}
+  if(!scDet){try{if(!await(libQR||cargarJsQR()))throw 0;}catch(e){scRes.innerHTML="⚠️ No se pudo cargar el lector de QR (sin conexión). Usa \"Serie\" para ingresar a mano.";}}
+  scLoop=setInterval(scLeer,180);
+}
+async function scLeer(){
+  if(scOcupado||!scStream||scVideo.readyState<2)return;scOcupado=true;
+  try{
+    let txt=null;
+    if(scDet){const r=await scDet.detect(scVideo);if(r.length)txt=r[0].rawValue;}
+    else if(window.jsQR){
+      const w=scVideo.videoWidth,h=scVideo.videoHeight;if(!w){scOcupado=false;return;}
+      const k=Math.min(1,800/Math.max(w,h)),cw=Math.round(w*k),ch=Math.round(h*k);
+      scCanvas=scCanvas||document.createElement("canvas");scCanvas.width=cw;scCanvas.height=ch;
+      const cx=scCanvas.getContext("2d",{willReadFrequently:true});cx.drawImage(scVideo,0,0,cw,ch);
+      const q=jsQR(cx.getImageData(0,0,cw,ch).data,cw,ch,{inversionAttempts:"dontInvert"});if(q)txt=q.data;
+    }
+    if(txt){
+      const ahora=Date.now();
+      if(txt===scUlt.cod&&ahora-scUlt.t<2500){scUlt.t=ahora;}     // mismo QR aún frente a la cámara: se ignora
+      else{scUlt={cod:txt,t:ahora};const r=await invRegistrar(txt,invEvt()||invActivo());scMostrar(r);scAviso(r.tipo);if(dInv.open)invPintar();}
+    }
+  }catch(e){console.warn(e);}
+  scOcupado=false;
+}
+function scMostrar(r){
+  if(!dScan.open)return;
+  const m=invMsg(r);scMarco.className=m.c;clearTimeout(scMostrar.t);scMostrar.t=setTimeout(()=>scMarco.className="",900);
+  const e=r.e,p=e&&prestActivo(e);
+  scRes.innerHTML=`<div style="color:${m.c==="ok"?"#32d583":m.c==="dup"?"#fdb022":"#f97066"};font-weight:700">${esc(m.txt.split(":")[0])}</div>`+
+    (e?`<b>S/N ${esc(e.serie)}</b> · ${esc([e.cat,e.marca,e.modelo].filter(Boolean).join(" · "))}${p?`<br><small style="color:#d6bbfb">⏳ Figura en préstamo a ${esc(p.quien)}</small>`:""}${e.est!=="Operativo"?`<br><small style="color:#fdb022">Estado: ${esc(e.est)}</small>`:""}`
+      :`<b>${esc(r.cod||"")}</b><br><small>Se guardó en "No reconocidos" para revisarlo al final.</small>`);
+  scContador();
+}
+function scContador(){const ev=invEvt()||invActivo();if(!ev)return;const r=invResumen(ev);scNum.textContent=`${r.enc.length} / ${r.esp.length}`;}
+let scAudio=null;
+function scAviso(tipo){
+  try{navigator.vibrate&&navigator.vibrate(tipo==="ok"?80:tipo==="dup"?[40,60,40]:[200,80,200]);}catch(e){}
+  try{scAudio=scAudio||new (window.AudioContext||window.webkitAudioContext)();
+    const o=scAudio.createOscillator(),g=scAudio.createGain();o.connect(g);g.connect(scAudio.destination);
+    o.frequency.value=tipo==="ok"?1400:tipo==="dup"?700:300;g.gain.value=.15;o.start();o.stop(scAudio.currentTime+(tipo==="ok"?.09:.22));}catch(e){}
+}
+async function scLinterna(){if(!scTrack)return;scLuz=!scLuz;try{await scTrack.applyConstraints({advanced:[{torch:scLuz}]});}catch(e){scLuz=false;}}
+function scDetener(){
+  clearInterval(scLoop);scLoop=null;
+  if(scStream)scStream.getTracks().forEach(t=>t.stop());scStream=null;scTrack=null;scVideo.srcObject=null;
+  if(dInv.open)invPintar();render();
+}
+
+/* Informes */
+function invFilas(ev){
+  const r=invResumen(ev),f=[];
+  const fila=(e,res)=>{const g=invReg(e,ev),p=prestActivo(e);return {"Resultado":res,"N° serie":e.serie,"Categoría":e.cat,"Marca":e.marca||"","Modelo":e.modelo||"","Estado":e.est,
+    "Ubicación":e.ubic||"","Fecha/hora escaneo":g?fHora(g.f):"","Escaneado por":g?g.por||"":"","Préstamo actual":p?`${p.quien} — ${p.dest}`:""};};
+  r.enc.forEach(e=>f.push(fila(e,"Encontrado")));
+  r.pend.forEach(e=>f.push(fila(e,prestActivo(e)?"Faltante (en préstamo)":"Faltante")));
+  r.fuera.forEach(e=>f.push(fila(e,"Fuera de alcance")));
+  r.desc.forEach(c=>f.push({"Resultado":"QR no reconocido","N° serie":c,"Categoría":"","Marca":"","Modelo":"","Estado":"","Ubicación":"","Fecha/hora escaneo":"","Escaneado por":"","Préstamo actual":""}));
+  return f;
+}
+const invArchivo=ev=>ev.nom.replace(/[^\wáéíóúñÁÉÍÓÚÑ\-]+/g,"_");
+function invExcel(){
+  const ev=invEvt(),f=invFilas(ev);if(!f.length)return alert("No hay datos.");
+  const ws=XLSX.utils.json_to_sheet(f);ws["!cols"]=Object.keys(f[0]).map(()=>({wch:18}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Inventario");
+  verExcel(wb,`${invArchivo(ev)}_${hoy()}.xlsx`,`${ev.nom} (${f.length} filas)`);
+}
+function invPDF(){
+  const ev=invEvt(),r=invResumen(ev),{jsPDF}=window.jspdf,doc=new jsPDF({orientation:"landscape"});
+  const tit="Toma de inventario — "+ev.nom,conEnc=new Set([1]);
+  const enc=()=>{const p=doc.internal.getCurrentPageInfo().pageNumber;if(!conEnc.has(p)){conEnc.add(p);encabezado(doc,tit)}};
+  encabezado(doc,tit);
+  doc.setFontSize(9);doc.setTextColor(60);
+  doc.text([`Lugar: ${ev.ubic||"—"}   ·   Categorías: ${ev.cats&&ev.cats.length?ev.cats.join(", "):"Todas"}   ·   Inicio: ${fHora(ev.creado)}${ev.por?" ("+ev.por+")":""}   ·   ${ev.cerrado?"Cierre: "+fHora(ev.cerrado):"Estado: EN CURSO"}`,
+    `Esperados: ${r.esp.length}   ·   Encontrados: ${r.enc.length} (${r.esp.length?Math.round(r.enc.length/r.esp.length*100):0}%)   ·   Faltantes: ${r.pend.length}${r.prest.length?` (${r.prest.length} en préstamo)`:""}   ·   Fuera de alcance: ${r.fuera.length}   ·   QR no reconocidos: ${r.desc.length}`],14,31);
+  doc.setTextColor(0);
+  const head=[["N° serie","Categoría","Marca","Modelo","Estado","Ubicación","Escaneo","Observación"]];
+  const fila=e=>{const g=invReg(e,ev),p=prestActivo(e);return [e.serie,e.cat,e.marca||"",e.modelo||"",e.est,e.ubic||"",g?fHora(g.f)+(g.por?"\n"+g.por:""):"",p?`En préstamo: ${p.quien} — ${p.dest}`:""];};
+  let y=42;
+  const tabla=(titulo,color,body)=>{
+    if(!body.length)return;
+    if(y>180){doc.addPage();enc();y=34;}
+    doc.setFontSize(11);doc.setTextColor(...color);doc.text(`${titulo} (${body.length})`,14,y);doc.setTextColor(0);
+    doc.autoTable({startY:y+2,head,body,styles:{fontSize:7.5},headStyles:{fillColor:color},margin:{top:30},didDrawPage:enc});
+    y=doc.lastAutoTable.finalY+10;
+  };
+  const ord=l=>l.slice().sort((a,b)=>(a.cat+a.serie).localeCompare(b.cat+b.serie,"es",{numeric:true}));
+  tabla("Faltantes",[181,71,8],ord(r.pend).map(fila));
+  tabla("Encontrados",[18,129,59],ord(r.enc).map(fila));
+  tabla("Fuera de alcance",[105,65,198],ord(r.fuera).map(fila));
+  if(r.desc.length){if(y>180){doc.addPage();enc();y=34;}
+    doc.setFontSize(11);doc.setTextColor(180,35,24);doc.text(`QR no reconocidos (${r.desc.length})`,14,y);doc.setTextColor(0);
+    doc.autoTable({startY:y+2,head:[["Código leído"]],body:r.desc.map(c=>[c]),styles:{fontSize:7.5},headStyles:{fillColor:[180,35,24]},margin:{top:30},didDrawPage:enc});}
+  numerarPaginas(doc);
+  verPDF(doc,`${invArchivo(ev)}_${hoy()}.pdf`,tit);
+}
+
 /* ---------- Pantalla de inicio de sesión ---------- */
 // Sin sesión válida no se muestra ningún dato. Al cerrar sesión se borra la copia local del dispositivo.
 let autorizado=false,esperandoDatos=false,dbListo,sesionResuelta=false;
@@ -1674,7 +2051,7 @@ async function sesionCambio(email){
   if(email){
     await cfgSetL("_sesion",email);
     autorizado=true;lg_pass.value="";lgMensaje("");
-    equipos=await dbAll();cats=(await cfgGet("cats"))||cats;await cargarFirmas();llenarSelects();render();
+    equipos=await dbAll();cats=(await cfgGet("cats"))||cats;await cargarFirmas();await cargarInvs();llenarSelects();render();
     if(!equipos.length){esperandoDatos=true;lgEstado("Descargando inventario…");setTimeout(finEspera,15000);}
     else login.style.display="none";
     abrirHash();
@@ -1684,7 +2061,7 @@ async function sesionCambio(email){
   if(email===undefined&&previa){                 // sin señal, pero este dispositivo ya tenía sesión: se trabaja con la copia local
     autorizado=true;login.style.display="none";render();abrirHash();return;
   }
-  autorizado=false;render();[dDet,dForm,dPres,dPNew,dPDev,dMenu,dSync].forEach(d=>d.open&&d.close());
+  autorizado=false;render();[dDet,dForm,dPres,dPNew,dPDev,dMenu,dSync,dInv,dScan].forEach(d=>d.open&&d.close());
   if(email===null&&previa)await borrarLocal();   // la sesión se cerró o expiró: no dejar datos en el teléfono
   login.style.display="flex";lgEstado("");
   if(email===undefined)lgMensaje("Sin conexión. El primer ingreso en este dispositivo requiere internet.");
@@ -1714,7 +2091,7 @@ async function lgGuardar(mail,clave){
 function finEspera(){if(!esperandoDatos)return;esperandoDatos=false;login.style.display="none";lgEstado("");abrirHash();}
 async function borrarLocal(){
   for(const s of ["equipos","docs","config"])await req(tx(s,"readwrite").clear());
-  equipos=[];cats=CATS_DEF.slice();firmas=[];
+  equipos=[];cats=CATS_DEF.slice();firmas=[];invEvs=[];
 }
 const msgAuth=e=>/invalid|wrong|not-found|user-disabled/.test(e.code||"")?"Correo o contraseña incorrectos.":
   /too-many/.test(e.code||"")?"Demasiados intentos. Espera unos minutos.":
@@ -1775,7 +2152,7 @@ async function respaldo(){
   const docs=await docAll();
   const docsJ=await Promise.all(docs.map(async d=>({id:d.id,nombre:d.nombre,tipo:d.tipo,data:await blobToDataURL(d.data)})));
   await cargarFirmas();
-  const b=new Blob([JSON.stringify({cats,equipos,docs:docsJ,firmas})],{type:"application/json"}),a=document.createElement("a");
+  const b=new Blob([JSON.stringify({cats,equipos,docs:docsJ,firmas,inventarios:invEvs})],{type:"application/json"}),a=document.createElement("a");
   a.href=URL.createObjectURL(b);a.download=`respaldo_inventario_${hoy()}.json`;a.click();
 }
 async function restaurar(inp){
@@ -1787,6 +2164,7 @@ async function restaurar(inp){
     for(const x of d.docs||[]){ if(!x.id.startsWith("fab_"))continue; const blob=await (await fetch(x.data)).blob(); await docPut({id:x.id,nombre:x.nombre,tipo:x.tipo,data:blob}); }
     cats=[...new Set([...cats,...(d.cats||[])])];await cfgSet("cats",cats);
     if(Array.isArray(d.firmas)&&d.firmas.length){await cargarFirmas();d.firmas.forEach(f=>{if(!firmas.some(x=>x.id===f.id))firmas.push(f)});await cfgSet("firmas",firmas);}
+    if(Array.isArray(d.inventarios)&&d.inventarios.length){await cargarInvs();d.inventarios.forEach(v=>{if(!invEvs.some(x=>x.id===v.id))invEvs.push(v)});await cfgSet("inventarios",invEvs);}
     equipos=await dbAll();llenarSelects();render();dMenu.close();alert("Respaldo restaurado.");
   }catch(err){alert("Archivo no válido.")}
   inp.value="";
