@@ -178,6 +178,11 @@ window.Sync = {
     try { await F.terminate(fs); await F.clearIndexedDbPersistence(fs); } catch (e) { console.warn("Sync:", e); }
     setTimeout(() => location.reload(), 300);
   },
+  // Confirma la contraseña de inicio de sesión sin cerrar la sesión actual
+  async verificar(clave) {
+    if (!usuario) throw { code: "sin-sesion" };
+    await A.reauthenticateWithCredential(auth, A.EmailAuthProvider.credential(usuario.email, clave));
+  },
   async recuperar(email) { await A.sendPasswordResetEmail(auth, email); },
   forzar() { if (usuario) conectar(); }
 };

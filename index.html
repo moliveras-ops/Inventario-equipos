@@ -299,6 +299,15 @@
   </div>
 </div></dialog>
 
+<!-- Confirmar contraseña -->
+<dialog id="dClave"><form class="dlg" onsubmit="claveOk(event)" autocomplete="off">
+  <h2>🔒 Confirma tu contraseña</h2>
+  <p id="cl_txt" style="margin:0 0 8px"></p>
+  <input id="cl_pass" type="password" autocomplete="current-password" placeholder="Contraseña de inicio de sesión" required>
+  <div id="cl_msg" style="color:var(--baja);font-size:.85rem;min-height:1.2em;margin-top:6px"></div>
+  <div class="acts"><button type="button" class="sec" onclick="claveCancel()">Cancelar</button><button type="submit" id="cl_ok">Confirmar</button></div>
+</form></dialog>
+
 <!-- Menú -->
 <dialog id="dMenu"><div class="dlg">
   <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.21</small></h2>
@@ -1562,6 +1571,24 @@ function pintarPres(){
   }
 }
 
+/* Pide la contraseña de inicio de sesión para acciones delicadas (verificada con el servidor) */
+let claveRes=null;
+function pedirClave(txt){
+  return new Promise(res=>{
+    if(!window.Sync||!Sync.activo){alert("Para eliminar se necesita conexión y sesión iniciada, para verificar la contraseña.");return res(false);}
+    claveRes=res;cl_txt.textContent=txt;cl_pass.value="";cl_msg.textContent="";cl_ok.disabled=false;dClave.showModal();cl_pass.focus();
+  });
+}
+function claveCancel(){dClave.close();const r=claveRes;claveRes=null;r&&r(false);}
+async function claveOk(ev){
+  ev.preventDefault();cl_ok.disabled=true;cl_msg.textContent="Verificando…";
+  try{await Sync.verificar(cl_pass.value);}
+  catch(e){cl_ok.disabled=false;cl_pass.value="";cl_pass.focus();
+    cl_msg.textContent=/wrong|invalid|credential/.test(e.code||"")?"Contraseña incorrecta.":/many/.test(e.code||"")?"Demasiados intentos. Espera unos minutos.":/network/.test(e.code||"")?"Sin conexión.":"No se pudo verificar: "+(e.code||e.message);return;}
+  dClave.close();cl_pass.value="";const r=claveRes;claveRes=null;r&&r(true);
+}
+dClave.addEventListener("cancel",ev=>{ev.preventDefault();claveCancel();});
+
 /* Eliminar un préstamo completo (todos los equipos de la misma acta/evento) */
 async function eliminarPrestamo(gid){
   const it=todosPrest().filter(x=>x.p.gid===gid);
@@ -1570,6 +1597,7 @@ async function eliminarPrestamo(gid){
   const msg=`¿Eliminar el préstamo ${numActa(p)} a ${p.quien}${p.evt?" ("+p.evt+")":""}?\n\nSe quitará de ${it.length} equipo${it.length===1?"":"s"}, con su historial y devoluciones.`
     +(pend?`\n${pend} equipo${pend===1?"":"s"} con devolución pendiente quedará${pend===1?"":"n"} disponible${pend===1?"":"s"}.`:"")+"\n\nEsta acción no se puede deshacer.";
   if(!confirm(msg))return;
+  if(!await pedirClave("Para eliminar el préstamo "+numActa(p)+" escribe tu contraseña de inicio de sesión."))return;
   const ahora=new Date().toISOString();
   for(const e of equipos.filter(e=>(e.prestamos||[]).some(x=>x.gid===gid))){
     e.prestamos=e.prestamos.filter(x=>x.gid!==gid);e.act=ahora;await dbPut(e);
