@@ -1131,7 +1131,7 @@ function etiquetasPDF(lista,separar,solo){
   const l=(lista||filtrados()).slice().sort((a,b)=>(cats.indexOf(a.cat)-cats.indexOf(b.cat))||a.serie.localeCompare(b.serie,"es",{numeric:true}));
   if(!l.length)return alert("No hay equipos para imprimir.");
   const {jsPDF}=window.jspdf,doc=new jsPDF();
-  const A=solo?18:25.4, T_ALTO=25, T_LARGO=50, gap=solo?2.5:3, m=10;
+  const A=25.4, T_ALTO=25, T_LARGO=50, gap=3, m=10;
   const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
   const grupos=[];l.forEach(e=>{const g=grupos.find(g=>g.cat===e.cat);g?g.items.push(e):grupos.push({cat:e.cat,items:[e]})});
   let x=m,y=m,primera=true;
@@ -1154,7 +1154,7 @@ function etiquetasPDF(lista,separar,solo){
   doc.save(`Etiquetas_QR_${nombre}_${hoy()}.pdf`);
 }
 function etqCuadrada(doc,e,x,y,L,solo){
-  if(solo){const cx=x+L/2,mw=L-1.2,qr=L-7.4;
+  if(solo){const cx=x+L/2,mw=L-1.2,qr=L-9;
     doc.addImage(qrDataURL(urlEq(e.id),240),"PNG",x+(L-qr)/2,y+0.8,qr,qr);
     doc.setFont(undefined,"bold");let fs=6.4;doc.setFontSize(fs);
     while(fs>4&&doc.getTextWidth("S/N "+e.serie)>mw){fs-=0.3;doc.setFontSize(fs);}
