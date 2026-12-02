@@ -385,6 +385,7 @@
   <div id="eCats" style="display:grid;gap:4px"></div>
   <label>Estado</label><select id="eEst" onchange="cuentaEtq()"></select>
   <label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="eSep" checked style="width:auto"> Cada categoría en hojas separadas</label>
+  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="eSolo" style="width:auto"> Solo QR, sin texto (más chicas, más por hoja)</label>
   <div class="hint" id="eCuenta"></div>
   <div class="acts">
     <button class="sec" onclick="dEtq.close()">Cancelar</button>
@@ -1124,13 +1125,13 @@ function listaEtq(){
 function cuentaEtq(){eCuenta.textContent=listaEtq().length+" etiquetas"}
 function generarEtiquetas(){
   const l=listaEtq(); if(!l.length)return alert("No hay equipos con esos filtros.");
-  etiquetasPDF(l,eSep.checked);dEtq.close();
+  etiquetasPDF(l,eSep.checked,eSolo.checked);dEtq.close();
 }
-function etiquetasPDF(lista,separar){
+function etiquetasPDF(lista,separar,solo){
   const l=(lista||filtrados()).slice().sort((a,b)=>(cats.indexOf(a.cat)-cats.indexOf(b.cat))||a.serie.localeCompare(b.serie,"es",{numeric:true}));
   if(!l.length)return alert("No hay equipos para imprimir.");
   const {jsPDF}=window.jspdf,doc=new jsPDF();
-  const A=25.4, T_ALTO=25, T_LARGO=50, gap=3, m=10;
+  const A=solo?18:25.4, T_ALTO=25, T_LARGO=50, gap=solo?2.5:3, m=10;
   const W=doc.internal.pageSize.getWidth(),H=doc.internal.pageSize.getHeight();
   const grupos=[];l.forEach(e=>{const g=grupos.find(g=>g.cat===e.cat);g?g.items.push(e):grupos.push({cat:e.cat,items:[e]})});
   let x=m,y=m,primera=true;
@@ -1141,18 +1142,24 @@ function etiquetasPDF(lista,separar){
     if(!primera){ if(separar){doc.addPage();x=m;y=m;} else {x=m;y+=A+gap;if(y+6+A>H-m){doc.addPage();y=m;}} }
     primera=false;titulo(g);
     g.items.forEach(e=>{
-      const t=esTrans(e),w=t?T_LARGO:A,h=t?T_ALTO:A;
+      const t=!solo&&esTrans(e),w=t?T_LARGO:A,h=t?T_ALTO:A;
       if(x+w>W-m){x=m;y+=A+gap;}
       if(y+A>H-m){doc.addPage();x=m;y=m;titulo(g,true);}
       doc.setLineWidth(0.1);doc.setDrawColor(150);doc.rect(x,y,w,h);
-      if(t)etqTransductor(doc,e,x,y,h,w); else etqCuadrada(doc,e,x,y,A);
+      if(t)etqTransductor(doc,e,x,y,h,w); else etqCuadrada(doc,e,x,y,A,solo);
       x+=w+gap;
     });
   });
   const nombre=grupos.length===1?grupos[0].cat.replace(/\s+/g,"_"):"Equipos";
   doc.save(`Etiquetas_QR_${nombre}_${hoy()}.pdf`);
 }
-function etqCuadrada(doc,e,x,y,L){
+function etqCuadrada(doc,e,x,y,L,solo){
+  if(solo){const cx=x+L/2,mw=L-1.2,qr=L-7.4;
+    doc.addImage(qrDataURL(urlEq(e.id),240),"PNG",x+(L-qr)/2,y+0.8,qr,qr);
+    doc.setFont(undefined,"bold");let fs=6.4;doc.setFontSize(fs);
+    while(fs>4&&doc.getTextWidth("S/N "+e.serie)>mw){fs-=0.3;doc.setFontSize(fs);}
+    doc.text("S/N "+e.serie,cx,y+L-1.3,{align:"center",maxWidth:mw});
+    return;}
   const qr=14.2,cx=x+L/2,mw=L-1.2,lin=lineasEtiqueta(e);
   doc.addImage(qrDataURL(urlEq(e.id),240),"PNG",x+(L-qr)/2,y+0.8,qr,qr);
   doc.setFont(undefined,"bold");doc.setFontSize(5.8);
