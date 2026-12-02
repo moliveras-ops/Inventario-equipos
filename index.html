@@ -130,6 +130,9 @@
   #scMarco.ok{border-color:#32d583}#scMarco.dup{border-color:#fdb022}#scMarco.err{border-color:#f97066}
   #scRes{padding:10px 14px;min-height:64px;font-size:.95rem;background:#101828}
   #scRes b{font-size:1.05rem}
+  .scdat{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+  .scdat select,.scdat input{padding:8px;font-size:.9rem;border-radius:8px;border:1px solid #475467;background:#1d2939;color:#fff;min-width:0}
+  .scdat .full{grid-column:1/3}
   .scbar{display:flex;gap:8px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));background:#101828}
   .scbar button{flex:1;padding:13px 8px}
   #scCont{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;gap:8px;font-size:.85rem;z-index:2}
@@ -1826,7 +1829,7 @@ function invPintarLista(){
     .filter(e=>!q||[e.serie,e.marca,e.modelo,e.cat,e.ubic].join(" ").toLowerCase().includes(q))
     .sort((a,b)=>invTab==="enc"?(invReg(b,ev).f||"").localeCompare(invReg(a,ev).f||""):(a.cat+a.serie).localeCompare(b.cat+b.serie,"es",{numeric:true}));
   ivLista.innerHTML=l.length?l.map(e=>{const g=invReg(e,ev),p=prestActivo(e);
-    return `<div class="evit"><a href="#" onclick="invVerEq('${e.id}');return false">${ICONOS[e.cat]||"🔧"} S/N ${esc(e.serie)}</a> <small>${esc([e.cat,e.marca,e.modelo].filter(Boolean).join(" · "))}${e.ubic?" · "+esc(e.ubic):""}</small>
+    return `<div class="evit"><a href="#" onclick="invVerEq('${e.id}');return false">${ICONOS[e.cat]||"🔧"} S/N ${esc(e.serie)}</a> <small>${esc([e.cat,e.marca,e.modelo].filter(Boolean).join(" · "))}${e.ubic?" · "+esc(e.ubic):""}</small>${g&&(g.cond||g.obs)?`<br><small style="color:${g.cond&&g.cond!=="Conforme"?"#b54708":"#667085"}">${esc([g.cond,g.obs].filter(Boolean).join(" · "))}</small>`:""}
     <span class="st">${g?`<span class="invok">✓ ${fHora(g.f)}</span>${g.por?` <small style="font-weight:normal;color:#667085">${esc(g.por.split("@")[0])}</small>`:""}${ev.cerrado?"":` <button class="sec" style="padding:2px 8px" title="Quitar registro" onclick="invQuitar('${e.id}')">↶</button>`}`
       :`${p?`<span style="color:#6941c6">⏳ En préstamo: ${esc(p.quien)}</span>`:'<span class="invpend">Faltante</span>'}${ev.cerrado?"":` <button style="padding:2px 8px" title="Marcar encontrado" onclick="invMarcar('${e.id}')">✓</button>`}`}</span></div>`;}).join("")
     :`<p style="text-align:center;color:#667085">${invTab==="pend"?"¡No faltan equipos!":"Sin equipos."}</p>`;
@@ -1967,13 +1970,37 @@ async function scLeer(){
   }catch(e){console.warn(e);}
   scOcupado=false;
 }
+/* Datos que se agregan al equipo durante el evento (condición, observación, ubicación) */
+const INV_COND=["Conforme","Dañado","Falta accesorio","Requiere calibración","Requiere reparación"];
+let scTim={};
+function scForm(r){
+  const e=r.e,ev=r.ev||invEvt()||invActivo();if(!e||!ev||ev.cerrado)return "";
+  const g=invReg(e,ev)||{},id=esc(e.id).replace(/'/g,"&#39;");
+  const f=c=>`oninput="scDato('${id}','${c}',this.value)"`;
+  return `<div class="scdat"><select onchange="scDato('${id}','cond',this.value,1)"><option value="">Condición…</option>${INV_COND.map(c=>`<option${g.cond===c?" selected":""}>${c}</option>`).join("")}</select>`+
+    `<input placeholder="Ubicación" value="${esc(g.ubic||"")}" ${f("ubic")}>`+
+    `<input class="full" placeholder="Observación" value="${esc(g.obs||"")}" ${f("obs")}></div>`;
+}
+function scDato(id,campo,valor,ya){
+  const k=id+"|"+campo;if(scTim[k])clearTimeout(scTim[k].t);
+  const go=()=>{delete scTim[k];const ev=invEvt()||invActivo(),e=equipos.find(x=>x.id===id);
+    if(!ev||!e||ev.cerrado||!invReg(e,ev))return;
+    const g=Object.assign({},invReg(e,ev)),v=(valor||"").trim();
+    if(v)g[campo]=v;else delete g[campo];
+    e.inv=Object.assign({},e.inv,{[ev.id]:g});
+    if(campo==="ubic"&&v&&ev.actUbic)e.ubic=v;
+    dbPut(e).then(()=>{if(dInv.open)invPintar();});};
+  if(ya){delete scTim[k];go();return;}
+  scTim[k]={t:setTimeout(go,600),go};
+}
+function scFlush(){Object.values(scTim).forEach(x=>{clearTimeout(x.t);x.go();});scTim={};}
 function scMostrar(r){
   if(!dScan.open)return;
-  const m=invMsg(r);scMarco.className=m.c;clearTimeout(scMostrar.t);scMostrar.t=setTimeout(()=>scMarco.className="",900);
+  scFlush();const m=invMsg(r);scMarco.className=m.c;clearTimeout(scMostrar.t);scMostrar.t=setTimeout(()=>scMarco.className="",900);
   const e=r.e,p=e&&prestActivo(e);
   scRes.innerHTML=`<div style="color:${m.c==="ok"?"#32d583":m.c==="dup"?"#fdb022":"#f97066"};font-weight:700">${esc(m.txt.split(":")[0])}</div>`+
     (e?`<b>S/N ${esc(e.serie)}</b> · ${esc([e.cat,e.marca,e.modelo].filter(Boolean).join(" · "))}${p?`<br><small style="color:#d6bbfb">⏳ Figura en préstamo a ${esc(p.quien)}</small>`:""}${e.est!=="Operativo"?`<br><small style="color:#fdb022">Estado: ${esc(e.est)}</small>`:""}`
-      :`<b>${esc(r.cod||"")}</b><br><small>Se guardó en "No reconocidos" para revisarlo al final.</small>`);
+      :`<b>${esc(r.cod||"")}</b><br><small>Se guardó en "No reconocidos" para revisarlo al final.</small>`)+scForm(r);
   scContador();
 }
 function scContador(){const ev=invEvt()||invActivo();if(!ev)return;const r=invResumen(ev);scNum.textContent=`${r.enc.length} / ${r.esp.length}`;}
@@ -1995,11 +2022,11 @@ function scDetener(){
 function invFilas(ev){
   const r=invResumen(ev),f=[];
   const fila=(e,res)=>{const g=invReg(e,ev),p=prestActivo(e);return {"Resultado":res,"N° serie":e.serie,"Categoría":e.cat,"Marca":e.marca||"","Modelo":e.modelo||"","Estado":e.est,
-    "Ubicación":e.ubic||"","Fecha/hora escaneo":g?fHora(g.f):"","Escaneado por":g?g.por||"":"","Préstamo actual":p?`${p.quien} — ${p.dest}`:""};};
+    "Ubicación":e.ubic||"","Fecha/hora escaneo":g?fHora(g.f):"","Escaneado por":g?g.por||"":"","Condición (evento)":g?g.cond||"":"","Observación (evento)":g?g.obs||"":"","Lugar escaneo":g?g.ubic||"":"","Préstamo actual":p?`${p.quien} — ${p.dest}`:""};};
   r.enc.forEach(e=>f.push(fila(e,"Encontrado")));
   r.pend.forEach(e=>f.push(fila(e,prestActivo(e)?"Faltante (en préstamo)":"Faltante")));
   r.fuera.forEach(e=>f.push(fila(e,"Fuera de alcance")));
-  r.desc.forEach(c=>f.push({"Resultado":"QR no reconocido","N° serie":c,"Categoría":"","Marca":"","Modelo":"","Estado":"","Ubicación":"","Fecha/hora escaneo":"","Escaneado por":"","Préstamo actual":""}));
+  r.desc.forEach(c=>f.push({"Resultado":"QR no reconocido","N° serie":c,"Categoría":"","Marca":"","Modelo":"","Estado":"","Ubicación":"","Fecha/hora escaneo":"","Escaneado por":"","Condición (evento)":"","Observación (evento)":"","Lugar escaneo":"","Préstamo actual":""}));
   return f;
 }
 const invArchivo=ev=>ev.nom.replace(/[^\wáéíóúñÁÉÍÓÚÑ\-]+/g,"_");
@@ -2018,8 +2045,8 @@ function invPDF(){
   doc.text([`Lugar: ${ev.ubic||"—"}   ·   Categorías: ${ev.cats&&ev.cats.length?ev.cats.join(", "):"Todas"}   ·   Inicio: ${fHora(ev.creado)}${ev.por?" ("+ev.por+")":""}   ·   ${ev.cerrado?"Cierre: "+fHora(ev.cerrado):"Estado: EN CURSO"}`,
     `Esperados: ${r.esp.length}   ·   Encontrados: ${r.enc.length} (${r.esp.length?Math.round(r.enc.length/r.esp.length*100):0}%)   ·   Faltantes: ${r.pend.length}${r.prest.length?` (${r.prest.length} en préstamo)`:""}   ·   Fuera de alcance: ${r.fuera.length}   ·   QR no reconocidos: ${r.desc.length}`],14,31);
   doc.setTextColor(0);
-  const head=[["N° serie","Categoría","Marca","Modelo","Estado","Ubicación","Escaneo","Observación"]];
-  const fila=e=>{const g=invReg(e,ev),p=prestActivo(e);return [e.serie,e.cat,e.marca||"",e.modelo||"",e.est,e.ubic||"",g?fHora(g.f)+(g.por?"\n"+g.por:""):"",p?`En préstamo: ${p.quien} — ${p.dest}`:""];};
+  const head=[["N° serie","Categoría","Marca","Modelo","Estado","Ubicación","Escaneo","Condición / observación"]];
+  const fila=e=>{const g=invReg(e,ev),p=prestActivo(e);return [e.serie,e.cat,e.marca||"",e.modelo||"",e.est,e.ubic||"",g?fHora(g.f)+(g.por?"\n"+g.por:""):"",[g&&g.cond,g&&g.obs,p&&`En préstamo: ${p.quien} — ${p.dest}`].filter(Boolean).join("\n")];};
   let y=42;
   const tabla=(titulo,color,body)=>{
     if(!body.length)return;
