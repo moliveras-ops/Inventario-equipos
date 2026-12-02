@@ -1214,14 +1214,19 @@ function etqCert(doc,e,x,y,LW,LH){
   const aprobo=uc&&uc.f2&&uc.f2.nombre||"";   // firma "Revisado / aprobado por" del último certificado
   const campos=[["Marca:",e.marca],["Modelo:",e.modelo],["N° de serie:",e.serie],["Fecha:",fmt(uc&&uc.fecha>=(e.fcal||"")?uc.fecha:e.fcal)],["Aprobado por:",aprobo]];
   const cx=x+33,x0=x+12.9,x1=cx-1.2;
-  const linea=(et,val,yy)=>{
+  const TMB_X0=x+26.4; // borde izquierdo de la zona del timbre; el texto no debe invadirla
+  const linea=(et,val,yy,x1r)=>{
     doc.setFont(undefined,"bold");doc.setFontSize(4.3);doc.text(et,x+1.8,yy);
     doc.setDrawColor(90);doc.setLineWidth(0.12);doc.line(x0,yy+0.6,x1,yy+0.6);
     if(val){doc.setFont(undefined,"normal");let fs=5;doc.setFontSize(fs);
-      while(fs>3.4&&doc.getTextWidth(String(val))>x1-x0-0.6){fs-=0.2;doc.setFontSize(fs);}
-      doc.text(String(val),x0+0.4,yy);}
+      while(fs>3.4&&doc.getTextWidth(String(val))>(x1r||x1)-x0-0.6){fs-=0.2;doc.setFontSize(fs);}
+      let txt=String(val),lim=x1r||x1;
+      while(doc.getTextWidth(txt)>lim-x0-0.6&&txt.length>1){txt=txt.slice(0,-1);}
+      if(txt!==String(val))txt=txt.replace(/.{1,2}$/,"…");
+      doc.text(txt,x0+0.4,yy);}
   };
-  campos.forEach(([et,val],k)=>linea(et,val,y+HC+3+k*2.95));
+  // "Aprobado por" (k===4) deja libre la zona del timbre, que se dibuja encima de esta fila
+  campos.forEach(([et,val],k)=>linea(et,val,y+HC+3+k*2.95,k===4?TMB_X0:undefined));
   doc.setFont(undefined,"normal");doc.setFontSize(3.3);doc.setTextColor(60);
   doc.text("No retirar esta etiqueta",(x+1.8+x1)/2,y+LH-1.1,{align:"center"});
   // Separador vertical
@@ -1237,8 +1242,8 @@ function etqCert(doc,e,x,y,LW,LH){
     doc.setDrawColor(90);doc.setLineWidth(0.12);doc.line(cx+1.2,yl,x+LW-1.2,yl);
     doc.setFontSize(3.1);doc.setTextColor(60);doc.text("Firma aprobación",cx+cw/2,yl+1.5,{align:"center"});
   }
-  // Timbre abajo, sobre el final de "Aprobado por" y el separador
-  {const d=6,tx=x+29.9-d/2,ty=y+21.3-d/2;
+  // Timbre abajo, en el espacio que "Aprobado por" deja libre junto al separador
+  {const d=5,tx=cx-1.3-d,ty=y+21.3-d/2;
    if(selloData)doc.addImage(selloData.d,"PNG",tx,ty,d,d);
    else if(logoData){const w=d,hh=w/logoData.r;doc.addImage(logoData.d,"PNG",tx,ty+(d-hh)/2,w,hh);}}
   doc.setTextColor(0);doc.setLineWidth(0.1);doc.setDrawColor(150);
