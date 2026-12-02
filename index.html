@@ -21,10 +21,10 @@
   header h1{font-size:1.05rem;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   header button{padding:8px 10px}
   header{max-width:100vw;box-sizing:border-box}
-  #dMenu .mgrid{display:grid;gap:8px}
-  #dMenu .mt{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#667085;margin:8px 0 0}
-  #dMenu .mt:first-child{margin-top:0}
-  #dMenu .mi{display:flex;align-items:center;gap:10px;text-align:left;justify-content:flex-start}
+  #dMenu .mgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  #dMenu .mi{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:12px 6px;font-size:.88rem;text-align:center}
+  #dMenu .mi .ic{width:26px;height:26px}
+  #dMenu .mgrid>button:not(.mi){grid-column:1/-1}
   header .hb{position:relative;width:42px;height:42px;padding:0;flex:0 0 auto;display:inline-grid;place-items:center;border-radius:10px}
   .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
   #syncIco.ok{color:#12804a}#syncIco.err{color:#b42318}#syncIco.sync .ic{animation:gira 1.2s linear infinite;color:#b54708}#syncIco.off{opacity:.55}
@@ -303,22 +303,18 @@
 <dialog id="dMenu"><div class="dlg">
   <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.21</small></h2>
   <div class="mgrid">
-    <div class="mt">Operación</div>
-    <button class="mi" onclick="abrirInventario()"><svg class="ic"><use href="#i-inv"/></svg>Toma de inventario (escaneo QR)</button>
-    <button class="mi" onclick="abrirPrestamos()"><svg class="ic"><use href="#i-prest"/></svg>Préstamos y devoluciones</button>
-    <div class="mt">Informes y etiquetas</div>
-    <button class="mi sec" onclick="abrirInforme()"><svg class="ic"><use href="#i-pdf"/></svg>Informe PDF (con filtros)</button>
-    <button class="mi sec" onclick="exportarExcel()"><svg class="ic"><use href="#i-excel"/></svg>Exportar Excel</button>
-    <button class="mi sec" onclick="abrirGraficos()"><svg class="ic"><use href="#i-graf"/></svg>Gráficos de existencia</button>
-    <button class="mi sec" onclick="abrirEtiquetas()"><svg class="ic"><use href="#i-etq"/></svg>Etiquetas QR por categoría (PDF)</button>
-    <button class="mi sec" onclick="abrirEtqCal()"><svg class="ic"><use href="#i-cert"/></svg>Etiquetas "Equipo certificado" (PDF)</button>
-    <div class="mt">Configuración</div>
-    <button class="mi sec" onclick="abrirCats()"><svg class="ic"><use href="#i-cats"/></svg>Administrar categorías</button>
-    <button class="mi sec" onclick="abrirFirmas()"><svg class="ic"><use href="#i-firma"/></svg>Firmas digitales</button>
-    <button class="mi sec" onclick="abrirSync()"><svg class="ic"><use href="#i-nube"/></svg>Sincronización en la nube</button>
-    <div class="mt">Datos</div>
-    <button class="mi sec" onclick="respaldo()"><svg class="ic"><use href="#i-bajar"/></svg>Descargar respaldo (JSON)</button>
-    <button class="mi sec" onclick="document.getElementById('impJson').click()"><svg class="ic"><use href="#i-subir"/></svg>Restaurar respaldo</button>
+    <button class="mi sec" onclick="abrirInventario()"><svg class="ic"><use href="#i-inv"/></svg>Inventario QR</button>
+    <button class="mi sec" onclick="abrirPrestamos()"><svg class="ic"><use href="#i-prest"/></svg>Préstamos</button>
+    <button class="mi sec" onclick="abrirInforme()"><svg class="ic"><use href="#i-pdf"/></svg>Informe PDF</button>
+    <button class="mi sec" onclick="exportarExcel()"><svg class="ic"><use href="#i-excel"/></svg>Excel</button>
+    <button class="mi sec" onclick="abrirGraficos()"><svg class="ic"><use href="#i-graf"/></svg>Gráficos</button>
+    <button class="mi sec" onclick="abrirEtiquetas()"><svg class="ic"><use href="#i-etq"/></svg>Etiquetas QR</button>
+    <button class="mi sec" onclick="abrirEtqCal()"><svg class="ic"><use href="#i-cert"/></svg>Etiq. certificado</button>
+    <button class="mi sec" onclick="abrirCats()"><svg class="ic"><use href="#i-cats"/></svg>Categorías</button>
+    <button class="mi sec" onclick="abrirFirmas()"><svg class="ic"><use href="#i-firma"/></svg>Firmas</button>
+    <button class="mi sec" onclick="abrirSync()"><svg class="ic"><use href="#i-nube"/></svg>Sincronizar</button>
+    <button class="mi sec" onclick="respaldo()"><svg class="ic"><use href="#i-bajar"/></svg>Respaldo</button>
+    <button class="mi sec" onclick="document.getElementById('impJson').click()"><svg class="ic"><use href="#i-subir"/></svg>Restaurar</button>
     <input type="file" id="ivFotoIn" accept="image/*" capture="environment" hidden onchange="invFotoCargada(this)">
     <input type="file" id="impJson" accept=".json" hidden onchange="restaurar(this)">
     <button class="sec" onclick="dMenu.close()">Cerrar</button>
