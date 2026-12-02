@@ -879,6 +879,7 @@ async function guardar(ev){
 }
 async function eliminar(){
   if(!confirm("¿Eliminar definitivamente este equipo? (Si ya no se usa, mejor márcalo como 'Dado de baja')"))return;
+  if(!await pedirClave("Para eliminar el equipo S/N "+(equipos.find(x=>x.id===actual)||{}).serie+" escribe tu contraseña de inicio de sesión."))return;
   await dbDel(actual); await docDel(idFab(actual)); equipos=await dbAll(); dForm.close(); render();
 }
 
@@ -1280,6 +1281,7 @@ async function agregarFirma(){
 async function borrarFirma(id){
   const f=firmas.find(x=>x.id===id);
   if(!confirm(`¿Eliminar la firma de ${f.nombre}? (Los certificados ya emitidos la conservan)`))return;
+  if(!await pedirClave("Para eliminar la firma de "+f.nombre+" escribe tu contraseña de inicio de sesión."))return;
   firmas=firmas.filter(x=>x.id!==id);await cfgSet("firmas",firmas);pintarFirmas();if(dCC.open)llenarSelFirmas();
 }
 function llenarSelFirmas(v1,v2){
@@ -1405,6 +1407,7 @@ async function emitirCertCal(ev){
 async function eliminarCertCal(id,num){
   const e=equipos.find(x=>x.id===id);if(!e)return;
   if(!confirm(`¿Eliminar el certificado ${num} del equipo S/N ${e.serie}?\n\nEsta acción no se puede deshacer.`))return;
+  if(!await pedirClave("Para eliminar el certificado "+num+" escribe tu contraseña de inicio de sesión."))return;
   e.certs=(e.certs||[]).filter(c=>c.num!==num);
   // Si era el certificado vigente de la ficha, se vuelve a los datos del certificado anterior (o se limpian)
   if(e.cert===num){
