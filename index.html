@@ -130,6 +130,10 @@
   /* Toma de inventario */
   .invban{background:#ecfdf3;border:1px solid var(--ok);color:#05603a;border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:.9rem;cursor:pointer;display:none}
   .invok{color:var(--ok);font-weight:600}.invpend{color:var(--cal);font-weight:600}.invfuera{color:#6941c6;font-weight:600}
+  @keyframes invalarma{0%,100%{opacity:1}50%{opacity:.4}}
+  .invban.alarma{background:#fef3f2;border-color:var(--baja);color:#b42318}
+  .invban.alarma b.invpar{animation:invalarma 1.1s ease-in-out infinite;display:inline-block}
+  #ivStats .invpar{animation:invalarma 1.1s ease-in-out infinite;display:inline-block}
   .ccats{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:2px 10px}
   .ccats label{display:flex;gap:8px;align-items:center;font-size:.9rem;color:var(--txt);margin:4px 0}.ccats input{width:auto}
   dialog#dScan{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:0;border-radius:0;background:#000;color:#fff}
@@ -1874,8 +1878,10 @@ function invBanner(){
   const ev=invActivo();
   if(!ev){invBan.style.display="none";return;}
   const r=invResumen(ev);
-  invBan.style.display="block";
-  invBan.innerHTML=`📋 Inventario en curso: <b>${esc(ev.nom)}</b> · ${r.enc.length} de ${r.esp.length} encontrados — toca para escanear`;
+  invBan.style.display="block";invBan.className="invban"+(r.pend.length?" alarma":"");
+  invBan.innerHTML=r.pend.length
+    ?`🚨 <b class="invpar">${r.pend.length} equipo${r.pend.length===1?"":"s"} faltante${r.pend.length===1?"":"s"}</b> — <b>${esc(ev.nom)}</b> (${r.enc.length} de ${r.esp.length} encontrados) — toca para escanear`
+    :`✅ Inventario completo — <b>${esc(ev.nom)}</b> (${r.enc.length} de ${r.esp.length}) — toca para escanear`;
 }
 
 /* Diálogo */
@@ -1899,7 +1905,7 @@ function invPintar(){
   ivTit.textContent="📋 "+ev.nom;
   ivInfo.innerHTML=[ev.ubic?"Lugar: <b>"+esc(ev.ubic)+"</b>":"",`Categorías: ${ev.cats&&ev.cats.length?ev.cats.map(esc).join(", "):"Todas"}`,`Inicio: ${fHora(ev.creado)}${ev.por?" ("+esc(ev.por)+")":""}`,ev.cerrado?`<b>Cerrado: ${fHora(ev.cerrado)}</b>`:"",ev.actUbic&&ev.ubic?"Actualiza la ubicación de los equipos escaneados":"",ev.foto?"📷 Foto nueva por equipo"+(invSinFoto(ev)?` — <b class="invpend">sin foto: ${invSinFoto(ev)}</b>`:" — completas"):""].filter(Boolean).join(" · ");
   ivBar.style.width=pc+"%";
-  ivStats.innerHTML=`<div>Esperados: <b>${r.esp.length}</b></div><div>Encontrados: <b class="invok">${r.enc.length}</b></div><div>Faltantes: <b class="invpend">${r.pend.length}</b></div>${r.prest.length?`<div>Faltantes en préstamo: <b style="color:#6941c6">${r.prest.length}</b></div>`:""}<div>Fuera de alcance: <b class="invfuera">${r.fuera.length}</b></div><div>QR no reconocidos: <b class="venc">${r.desc.length}</b></div>`;
+  ivStats.innerHTML=`<div>Esperados: <b>${r.esp.length}</b></div><div>Encontrados: <b class="invok">${r.enc.length}</b></div><div>Faltantes: <b class="invpend">${r.pend.length?"🚨 ":""}<span${r.pend.length?' class="invpar"':""}>${r.pend.length}</span></b></div>${r.prest.length?`<div>Faltantes en préstamo: <b style="color:#6941c6">${r.prest.length}</b></div>`:""}<div>Fuera de alcance: <b class="invfuera">${r.fuera.length}</b></div><div>QR no reconocidos: <b class="venc">${r.desc.length}</b></div>`;
   ivAcciones.style.display=ev.cerrado?"none":"";
   ivCerrarBtn.style.display=ev.cerrado?"none":"";ivReabrirBtn.style.display=ev.cerrado?"":"none";
   const tabs=[["pend","Faltantes",r.pend.length],["enc","Encontrados",r.enc.length],["fuera","Fuera de alcance",r.fuera.length],["desc","No reconocidos",r.desc.length]];
@@ -2047,6 +2053,7 @@ function cargarJsQR(){
 }
 async function invEscanear(){
   const ev=invEvt();if(!ev||ev.cerrado)return;invSetActivo(ev.id);
+  scAudioCtx();   // desbloquea el audio en el mismo gesto del usuario (requerido en navegadores móviles)
   if(esNativo()){
     scEv.textContent="📋 "+ev.nom;scContador();scRes.innerHTML="Apunta la cámara al código QR de la etiqueta.";scMarco.className="";
     dScan.showModal();scNativoIniciar();return;
@@ -2141,11 +2148,26 @@ function scMostrar(r){
 }
 function scContador(){const ev=invEvt()||invActivo();if(!ev)return;const r=invResumen(ev);scNum.textContent=`${r.enc.length} / ${r.esp.length}`;}
 let scAudio=null;
+function scAudioCtx(){
+  try{scAudio=scAudio||new (window.AudioContext||window.webkitAudioContext)();
+    if(scAudio.state==="suspended")scAudio.resume().catch(()=>{});
+    return scAudio;}catch(e){return null;}
+}
+function scBeep(freq,dur,retraso,vol){
+  const ctx=scAudioCtx();if(!ctx)return;
+  const o=ctx.createOscillator(),g=ctx.createGain();o.connect(g);g.connect(ctx.destination);
+  o.type="square";o.frequency.value=freq;const t0=ctx.currentTime+(retraso||0);
+  g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(vol||.3,t0+.01);g.gain.linearRampToValueAtTime(0,t0+dur);
+  o.start(t0);o.stop(t0+dur+.02);
+}
 function scAviso(tipo){
   try{navigator.vibrate&&navigator.vibrate(tipo==="ok"?80:tipo==="dup"?[40,60,40]:[200,80,200]);}catch(e){}
-  try{scAudio=scAudio||new (window.AudioContext||window.webkitAudioContext)();
-    const o=scAudio.createOscillator(),g=scAudio.createGain();o.connect(g);g.connect(scAudio.destination);
-    o.frequency.value=tipo==="ok"?1400:tipo==="dup"?700:300;g.gain.value=.15;o.start();o.stop(scAudio.currentTime+(tipo==="ok"?.09:.22));}catch(e){}
+  try{
+    if(tipo==="ok"){scBeep(1500,.08,0,.3);scBeep(2000,.1,.1,.3);}            // doble beep agudo: equipo registrado
+    else if(tipo==="dup"){scBeep(900,.12,0,.25);}                            // un beep medio: ya estaba registrado
+    else if(tipo==="fuera"){scBeep(1500,.08,0,.3);scBeep(2000,.1,.1,.3);}    // igual que "ok": quedó registrado (fuera de alcance)
+    else{scBeep(260,.16,0,.3);scBeep(260,.16,.22,.3);}                       // dos beeps graves: código no reconocido
+  }catch(e){}
 }
 async function scLinterna(){if(esNativo()){scLuz=!scLuz;AndroidScanner.linterna(scLuz);return;}if(!scTrack)return;scLuz=!scLuz;try{await scTrack.applyConstraints({advanced:[{torch:scLuz}]});}catch(e){scLuz=false;}}
 function scDetener(){
