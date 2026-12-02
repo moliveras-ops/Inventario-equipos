@@ -181,7 +181,7 @@ window.Sync = {
   // Confirma la contraseña de inicio de sesión sin cerrar la sesión actual
   async verificar(clave) {
     if (!usuario) throw { code: "sin-sesion" };
-    await A.reauthenticateWithCredential(auth, A.EmailAuthProvider.credential(usuario.email, clave));
+    await A.reauthenticateWithCredential(usuario, A.EmailAuthProvider.credential(usuario.email, clave));
   },
   async recuperar(email) { await A.sendPasswordResetEmail(auth, email); },
   forzar() { if (usuario) conectar(); }
