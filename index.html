@@ -514,6 +514,7 @@
       <button class="sec" id="ivPdfBtn" onclick="invPDF()">📄 Informe PDF</button>
       <button class="del" id="ivCerrarBtn" onclick="invCerrar()">Cerrar inventario</button>
       <button class="sec" id="ivReabrirBtn" onclick="invReabrir()">Reabrir</button>
+      <button class="del" onclick="invEliminar()">🗑️ Eliminar inventario</button>
     </div>
   </div>
 </div></dialog>
@@ -1900,11 +1901,13 @@ function invPintar(){
   if(!ev){
     const l=invEvs.slice().sort((a,b)=>(!!a.cerrado-!!b.cerrado)||(b.creado||"").localeCompare(a.creado||""));
     invEvsL.innerHTML=l.length?l.map(v=>{const r=invResumen(v),pc=r.esp.length?Math.round(r.enc.length/r.esp.length*100):0;
-      return `<div class="pgrp" style="cursor:pointer" onclick="invAbrir('${v.id}')">
+      return `<div class="pgrp">
+      <div style="cursor:pointer" onclick="invAbrir('${v.id}')">
       <b>${esc(v.nom)}</b> ${v.cerrado?'<span class="tag" style="background:#475467">Cerrado</span>':'<span class="tag Operativo">En curso</span>'}${invActivo()?.id===v.id?' <span class="tag" style="background:var(--azul2)">Activo en este dispositivo</span>':""}<br>
       <small>${v.ubic?esc(v.ubic)+" · ":""}Inicio: ${fHora(v.creado)}${v.cerrado?" · Cierre: "+fHora(v.cerrado):""}</small>
       <div class="evbar"><i style="width:${pc}%"></i></div>
-      <small><b>${r.enc.length} de ${r.esp.length}</b> encontrados (${pc}%) · <span class="invpend">${r.pend.length} faltantes</span>${r.fuera.length?` · <span class="invfuera">${r.fuera.length} fuera de alcance</span>`:""}${r.desc.length?` · <span class="venc">${r.desc.length} QR no reconocidos</span>`:""}</small></div>`;}).join("")
+      <small><b>${r.enc.length} de ${r.esp.length}</b> encontrados (${pc}%) · <span class="invpend">${r.pend.length} faltantes</span>${r.fuera.length?` · <span class="invfuera">${r.fuera.length} fuera de alcance</span>`:""}${r.desc.length?` · <span class="venc">${r.desc.length} QR no reconocidos</span>`:""}</small></div>
+      <div class="acts" style="margin-top:4px"><button class="sec" style="padding:4px 10px;color:var(--baja)" onclick="invEliminar('${v.id}')">🗑️ Eliminar</button></div></div>`;}).join("")
       :'<p style="text-align:center;color:#667085;margin:24px 0">Aún no hay inventarios. Toca "Nuevo inventario" para empezar.</p>';
     return;
   }
@@ -1950,6 +1953,16 @@ async function invCrear(){
   invEvs.push(ev);await guardarInvs();invSetActivo(ev.id);invVer=ev.id;invTab="pend";invNuevo.style.display="none";invPintar();render();
 }
 function invAbrir(id){invVer=id;invTab="pend";ivQ.value="";const ev=invEvt();if(ev&&!ev.cerrado)invSetActivo(id);invPintar();render();}
+async function invEliminar(id){
+  const ev=invEvs.find(v=>v.id===(id||invVer));if(!ev)return;
+  const r=invResumen(ev);
+  if(!confirm(`¿Eliminar el inventario "${ev.nom}"?\n\nEncontrados: ${r.enc.length} de ${r.esp.length}\n\nSe borra el evento y el registro de qué equipos se encontraron; los equipos en sí no se tocan. Esta acción no se puede deshacer.`))return;
+  if(!await pedirClave('Para eliminar el inventario "'+ev.nom+'" escribe tu contraseña de inicio de sesión.'))return;
+  invEvs=invEvs.filter(v=>v.id!==ev.id);await guardarInvs();
+  if(invActivo()?.id===ev.id)invSetActivo(null);
+  for(const e of equipos.filter(e=>e.inv&&e.inv[ev.id])){const inv=Object.assign({},e.inv);delete inv[ev.id];e.inv=inv;await dbPut(e);}
+  equipos=await dbAll();if(invVer===ev.id)invVer=null;invPintar();render();
+}
 async function invCerrar(){
   const ev=invEvt(),r=invResumen(ev);
   if(!confirm(`¿Cerrar el inventario "${ev.nom}"?\n\nEncontrados: ${r.enc.length} de ${r.esp.length}\nFaltantes: ${r.pend.length}${invSinFoto(ev)?`\n⚠️ Equipos sin foto nueva: ${invSinFoto(ev)}`:""}\n\nLuego podrás descargar el informe. Se puede reabrir si es necesario.`))return;
