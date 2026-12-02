@@ -21,6 +21,10 @@
   header h1{font-size:1.05rem;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   header button{padding:8px 10px}
   header{max-width:100vw;box-sizing:border-box}
+  #dMenu .mgrid{display:grid;gap:8px}
+  #dMenu .mt{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#667085;margin:8px 0 0}
+  #dMenu .mt:first-child{margin-top:0}
+  #dMenu .mi{display:flex;align-items:center;gap:10px;text-align:left;justify-content:flex-start}
   header .hb{position:relative;width:42px;height:42px;padding:0;flex:0 0 auto;display:inline-grid;place-items:center;border-radius:10px}
   .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
   #syncIco.ok{color:#12804a}#syncIco.err{color:#b42318}#syncIco.sync .ic{animation:gira 1.2s linear infinite;color:#b54708}#syncIco.off{opacity:.55}
@@ -188,6 +192,12 @@
   <symbol id="i-nube-ok" viewBox="0 0 24 24"><path d="M6.7 18C4.1 18 2 16 2 13.5S4.1 9 6.7 9c.4-1.8 1.8-3.2 3.7-3.8c1.9-.6 4-.2 5.4 1c1.5 1.2 2.2 3 1.8 4.8h1c1.9 0 3.4 1.6 3.4 3.5S20.600 18 18.700 18H6.700z"/><path d="M9 13l2 2l4-4"/></symbol>
   <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.900-3"/><path d="M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.900 3"/><path d="M20 19v-4h-4"/></symbol>
   <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.300 3.900L1.800 18a2 2 0 0 0 1.700 3h17a2 2 0 0 0 1.700-3L13.700 3.900a2 2 0 0 0-3.400 0z"/></symbol>
+  <symbol id="i-excel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M3 15h18M9 4v16"/></symbol>
+  <symbol id="i-etq" viewBox="0 0 24 24"><path d="M3 12V4h8l10 10l-8 8z"/><circle cx="7.500" cy="8.500" r="1"/></symbol>
+  <symbol id="i-cert" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path d="M8.500 14L7 22l5-3l5 3l-1.500-8"/></symbol>
+  <symbol id="i-firma" viewBox="0 0 24 24"><path d="M4 20h4L19 9a2.800 2.800 0 0 0-4-4L4 16z"/><path d="M13.500 6.500l4 4"/></symbol>
+  <symbol id="i-bajar" viewBox="0 0 24 24"><path d="M12 4v11"/><path d="M7 10l5 5l5-5"/><path d="M5 20h14"/></symbol>
+  <symbol id="i-subir" viewBox="0 0 24 24"><path d="M12 15V4"/><path d="M7 9l5-5l5 5"/><path d="M5 20h14"/></symbol>
   <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
 </defs></svg>
 <header>
@@ -292,19 +302,23 @@
 <!-- Menú -->
 <dialog id="dMenu"><div class="dlg">
   <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.21</small></h2>
-  <div style="display:grid;gap:8px">
-    <button onclick="abrirInventario()">📋 Toma de inventario (escaneo QR)</button>
-    <button onclick="abrirPrestamos()">🔁 Préstamos y devoluciones</button>
-    <button onclick="exportarExcel()">📊 Exportar Excel</button>
-    <button onclick="abrirInforme()">📄 Informe PDF (con filtros)</button>
-    <button onclick="abrirEtiquetas()">🏷️ Etiquetas QR por categoría (PDF)</button>
-    <button onclick="abrirEtqCal()">🏅 Etiquetas "Equipo certificado" (PDF)</button>
-    <button class="sec" onclick="abrirGraficos()">📈 Gráficos de existencia</button>
-    <button class="sec" onclick="abrirCats()">🗂️ Administrar categorías</button>
-    <button class="sec" onclick="abrirFirmas()">✍️ Firmas digitales</button>
-    <button class="sec" onclick="abrirSync()">☁️ Sincronización en la nube</button>
-    <button class="sec" onclick="respaldo()">💾 Descargar respaldo (JSON)</button>
-    <button class="sec" onclick="document.getElementById('impJson').click()">⤴️ Restaurar respaldo</button>
+  <div class="mgrid">
+    <div class="mt">Operación</div>
+    <button class="mi" onclick="abrirInventario()"><svg class="ic"><use href="#i-inv"/></svg>Toma de inventario (escaneo QR)</button>
+    <button class="mi" onclick="abrirPrestamos()"><svg class="ic"><use href="#i-prest"/></svg>Préstamos y devoluciones</button>
+    <div class="mt">Informes y etiquetas</div>
+    <button class="mi sec" onclick="abrirInforme()"><svg class="ic"><use href="#i-pdf"/></svg>Informe PDF (con filtros)</button>
+    <button class="mi sec" onclick="exportarExcel()"><svg class="ic"><use href="#i-excel"/></svg>Exportar Excel</button>
+    <button class="mi sec" onclick="abrirGraficos()"><svg class="ic"><use href="#i-graf"/></svg>Gráficos de existencia</button>
+    <button class="mi sec" onclick="abrirEtiquetas()"><svg class="ic"><use href="#i-etq"/></svg>Etiquetas QR por categoría (PDF)</button>
+    <button class="mi sec" onclick="abrirEtqCal()"><svg class="ic"><use href="#i-cert"/></svg>Etiquetas "Equipo certificado" (PDF)</button>
+    <div class="mt">Configuración</div>
+    <button class="mi sec" onclick="abrirCats()"><svg class="ic"><use href="#i-cats"/></svg>Administrar categorías</button>
+    <button class="mi sec" onclick="abrirFirmas()"><svg class="ic"><use href="#i-firma"/></svg>Firmas digitales</button>
+    <button class="mi sec" onclick="abrirSync()"><svg class="ic"><use href="#i-nube"/></svg>Sincronización en la nube</button>
+    <div class="mt">Datos</div>
+    <button class="mi sec" onclick="respaldo()"><svg class="ic"><use href="#i-bajar"/></svg>Descargar respaldo (JSON)</button>
+    <button class="mi sec" onclick="document.getElementById('impJson').click()"><svg class="ic"><use href="#i-subir"/></svg>Restaurar respaldo</button>
     <input type="file" id="ivFotoIn" accept="image/*" capture="environment" hidden onchange="invFotoCargada(this)">
     <input type="file" id="impJson" accept=".json" hidden onchange="restaurar(this)">
     <button class="sec" onclick="dMenu.close()">Cerrar</button>
@@ -1538,7 +1552,7 @@ function pintarPres(){
       <small><b>${dev.length} de ${n}</b> devueltos · <b style="color:#6941c6">${n-dev.length}</b> pendiente${n-dev.length===1?"":"s"}${dev.length?` · <span style="color:var(--ok)">${cnt("Buen estado")} buen estado</span>`+(cnt("Con observaciones")?` · <span style="color:var(--cal)">${cnt("Con observaciones")} con obs.</span>`:"")+(cnt("Dañado")?` · <span style="color:var(--baja)">${cnt("Dañado")} dañado${cnt("Dañado")>1?"s":""}</span>`:""):""}</small>`:""}
       <div style="margin:6px 0">${items.map(({p:x,e})=>`<div class="evit"><a href="#" onclick="dPres.close();ver('${e.id}');return false">${ICONOS[e.cat]||"🔧"} S/N ${esc(e.serie)}</a> <small>${esc([e.marca,e.modelo,txtFrec(e),txtDiam(e)].filter(Boolean).join(" "))}</small>
         <span class="st" style="color:${x.dev?COND_COLOR[x.dev.cond]:"#6941c6"}">${x.dev?`✓ ${fmt(x.dev.fecha)} · ${esc(x.dev.cond)}`:"⏳ Pendiente"}</span>${x.dev&&x.dev.obs?`<small style="flex-basis:100%;color:#667085;padding-left:22px">${esc(x.dev.obs)}</small>`:""}</div>`).join("")}</div>
-      <div class="acts" style="margin-top:4px"><button class="sec" onclick="actaPDF('${p.gid}')">Acta PDF</button><button onclick="abrirDevolucion('${p.gid}')">Registrar devolución</button></div></div>`;}).join("")
+      <div class="acts" style="margin-top:4px"><button class="sec" onclick="actaPDF('${p.gid}')">Acta PDF</button><button class="sec" style="color:var(--baja)" onclick="eliminarPrestamo('${p.gid}')">🗑️ Eliminar</button><button onclick="abrirDevolucion('${p.gid}')">Registrar devolución</button></div></div>`;}).join("")
       :`<p style="text-align:center;color:#667085;margin:24px 0">${q?"Sin resultados.":"No hay equipos prestados."}</p>`;
   }else{
     const l=todosPrest().filter(({p,e})=>!q||txt(p,[e]).includes(q))
@@ -1547,9 +1561,26 @@ function pintarPres(){
       <div class="catrow" style="margin:0"><span><a href="#" onclick="dPres.close();ver('${e.id}');return false"><b>S/N ${esc(e.serie)}</b></a> <small>${esc(e.cat)}</small><br>
       ${p.evt?`<span style="color:var(--azul)">📋 ${esc(p.evt)}</span><br>`:""}<b>${esc(p.quien)}</b> · ${esc(p.dest)}<br>
       <small>${fmt(p.sal)} → ${p.dev?`${fmt(p.dev.fecha)} · <span style="color:${p.dev.cond==="Dañado"?"var(--baja)":p.dev.cond==="Buen estado"?"var(--ok)":"var(--cal)"};font-weight:600">${esc(p.dev.cond)}</span>`:`<span class="${prestVencido(p)?"venc":""}" style="color:#6941c6;font-weight:600">${prestVencido(p)?"⚠️ Atrasado":"En préstamo"}</span>`}</small></span>
-      <button class="sec" style="padding:6px 10px" onclick="actaPDF('${p.gid}')">Acta</button></div></div>`).join("")
+      <span style="display:flex;gap:6px"><button class="sec" style="padding:6px 10px" onclick="actaPDF('${p.gid}')">Acta</button><button class="sec" style="padding:6px 10px;color:var(--baja)" title="Eliminar préstamo" aria-label="Eliminar préstamo" onclick="eliminarPrestamo('${p.gid}')">🗑️</button></span></div></div>`).join("")
       :`<p style="text-align:center;color:#667085;margin:24px 0">${q?"Sin resultados.":"Aún no hay préstamos registrados."}</p>`;
   }
+}
+
+/* Eliminar un préstamo completo (todos los equipos de la misma acta/evento) */
+async function eliminarPrestamo(gid){
+  const it=todosPrest().filter(x=>x.p.gid===gid);
+  if(!it.length)return alert("No se encontró el préstamo.");
+  const p=it[0].p,pend=it.filter(x=>!x.p.dev).length;
+  const msg=`¿Eliminar el préstamo ${numActa(p)} a ${p.quien}${p.evt?" ("+p.evt+")":""}?\n\nSe quitará de ${it.length} equipo${it.length===1?"":"s"}, con su historial y devoluciones.`
+    +(pend?`\n${pend} equipo${pend===1?"":"s"} con devolución pendiente quedará${pend===1?"":"n"} disponible${pend===1?"":"s"}.`:"")+"\n\nEsta acción no se puede deshacer.";
+  if(!confirm(msg))return;
+  const ahora=new Date().toISOString();
+  for(const e of equipos.filter(e=>(e.prestamos||[]).some(x=>x.gid===gid))){
+    e.prestamos=e.prestamos.filter(x=>x.gid!==gid);e.act=ahora;await dbPut(e);
+  }
+  equipos=await dbAll();render();
+  if(dPres.open)pintarPres();
+  if(dDet.open&&actual){const e=equipos.find(x=>x.id===actual);if(e)pintarPrestDet(e);}
 }
 
 /* Detalle del equipo: estado de préstamo e historial */
@@ -1558,11 +1589,11 @@ function pintarPrestDet(e){
   let h="<h3>Préstamo</h3>";
   if(pa)h+=`<div class="pgrp" style="border-color:${prestVencido(pa)?"var(--baja)":"#6941c6"}"><b style="color:${prestVencido(pa)?"var(--baja)":"#6941c6"}">${prestVencido(pa)?"⚠️ DEVOLUCIÓN ATRASADA":"⏳ DEVOLUCIÓN PENDIENTE"}</b><br>Prestado a <b>${esc(pa.quien)}</b>${pa.emp?" · "+esc(pa.emp):""}<br>
     <small>Destino: ${esc(pa.dest)} · Salida: ${fmt(pa.sal)}${pa.comp?` · Devolver: <span class="${prestVencido(pa)?"venc":""}">${fmt(pa.comp)}${prestVencido(pa)?" ⚠️ ATRASADO":""}</span>`:""}</small>
-    <div class="acts" style="margin-top:6px"><button class="sec" onclick="actaPDF('${pa.gid}')">Acta PDF</button><button onclick="abrirDevolucion('${pa.gid}','${e.id}')">Registrar devolución</button></div></div>`;
+    <div class="acts" style="margin-top:6px"><button class="sec" onclick="actaPDF('${pa.gid}')">Acta PDF</button><button class="sec" style="color:var(--baja)" onclick="eliminarPrestamo('${pa.gid}')">🗑️ Eliminar</button><button onclick="abrirDevolucion('${pa.gid}','${e.id}')">Registrar devolución</button></div></div>`;
   else if(e.est==="Operativo")h+=`<div class="catrow"><span style="color:var(--ok);font-weight:600">✓ Disponible</span><button onclick="nuevoPrestamo(['${e.id}'])">🔁 Prestar</button></div>`;
   else h+=`<div class="hint" style="font-size:.85rem">No disponible para préstamo (estado: ${esc(e.est)}).</div>`;
   if(hist.length)h+=`<details style="margin-top:6px"><summary style="font-size:.85rem;cursor:pointer;color:var(--azul)">Historial de préstamos (${hist.length})</summary>`+
-    hist.map(p=>`<div style="font-size:.84rem;border-bottom:1px solid var(--gris);padding:5px 0">${fmt(p.sal)} → ${fmt(p.dev.fecha)} · <b>${esc(p.quien)}</b> · ${esc(p.dest)} · ${esc(p.dev.cond)}${p.dev.obs?` <small>(${esc(p.dev.obs)})</small>`:""}</div>`).join("")+"</details>";
+    hist.map(p=>`<div style="font-size:.84rem;border-bottom:1px solid var(--gris);padding:5px 0">${fmt(p.sal)} → ${fmt(p.dev.fecha)} · <b>${esc(p.quien)}</b> · ${esc(p.dest)} · ${esc(p.dev.cond)}${p.dev.obs?` <small>(${esc(p.dev.obs)})</small>`:""} <a href="#" style="color:var(--baja)" onclick="eliminarPrestamo('${p.gid}');return false">🗑️ Eliminar</a></div>`).join("")+"</details>";
   dPrest.innerHTML=h;
 }
 
