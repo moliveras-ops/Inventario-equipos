@@ -17,9 +17,14 @@
   *{box-sizing:border-box}
   body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--gris);color:var(--txt)}
   header{background:var(--azul);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
-  header img{height:38px;background:#fff;border-radius:6px;padding:3px}
-  header h1{font-size:1.05rem;margin:0;flex:1}
+  header img{height:36px;background:#fff;border-radius:6px;padding:3px;flex:0 0 auto}
+  header h1{font-size:1.05rem;margin:0;flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   header button{padding:8px 10px}
+  header{max-width:100vw;box-sizing:border-box}
+  header .hb{position:relative;width:42px;height:42px;padding:0;flex:0 0 auto;display:inline-grid;place-items:center;border-radius:10px}
+  .ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+  #syncIco.ok{color:#12804a}#syncIco.err{color:#b42318}#syncIco.sync .ic{animation:gira 1.2s linear infinite;color:#b54708}#syncIco.off{opacity:.55}
+  @media(max-width:600px){header{padding:8px 10px;gap:6px}header h1{font-size:.98rem}header .extra{display:none}}
   main{max-width:900px;margin:0 auto;padding:12px 16px 90px}
   .bar{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
   input,select,textarea{width:100%;padding:10px;border:1px solid var(--borde);border-radius:8px;font-size:1rem;background:#fff}
@@ -169,16 +174,28 @@
   <div id="lgMsg"></div>
 </form></div>
 
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-prest" viewBox="0 0 24 24"><path d="M4 12v-3a3 3 0 0 1 3-3h13"/><path d="M17 3l3 3l-3 3"/><path d="M20 12v3a3 3 0 0 1-3 3H4"/><path d="M7 21l-3-3l3-3"/></symbol>
+  <symbol id="i-inv" viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 14l2 2l4-4"/></symbol>
+  <symbol id="i-pdf" viewBox="0 0 24 24"><path d="M14 3v4a1 1 0 0 0 1 1h4"/><path d="M17 21H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h7l5 5v11a2 2 0 0 1-2 2z"/><path d="M9 13h6M9 17h6"/></symbol>
+  <symbol id="i-graf" viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M4 16l5-5l4 3l7-8"/></symbol>
+  <symbol id="i-cats" viewBox="0 0 24 24"><path d="M5 4h4l3 3h7a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></symbol>
+  <symbol id="i-nube" viewBox="0 0 24 24"><path d="M6.7 18C4.1 18 2 16 2 13.5S4.1 9 6.7 9c.4-1.8 1.8-3.2 3.7-3.8c1.9-.6 4-.2 5.4 1c1.5 1.2 2.2 3 1.8 4.8h1c1.9 0 3.4 1.6 3.4 3.5S20.600 18 18.700 18H6.700z"/></symbol>
+  <symbol id="i-nube-ok" viewBox="0 0 24 24"><path d="M6.7 18C4.1 18 2 16 2 13.5S4.1 9 6.7 9c.4-1.8 1.8-3.2 3.7-3.8c1.9-.6 4-.2 5.4 1c1.5 1.2 2.2 3 1.8 4.8h1c1.9 0 3.4 1.6 3.4 3.5S20.600 18 18.700 18H6.700z"/><path d="M9 13l2 2l4-4"/></symbol>
+  <symbol id="i-sync" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.900-3"/><path d="M4 5v4h4"/><path d="M4 13a8 8 0 0 0 14.900 3"/><path d="M20 19v-4h-4"/></symbol>
+  <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 9v4"/><path d="M12 17h.01"/><path d="M10.300 3.900L1.800 18a2 2 0 0 0 1.700 3h17a2 2 0 0 0 1.700-3L13.700 3.900a2 2 0 0 0-3.400 0z"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol>
+</defs></svg>
 <header>
   <img src="logo-iqs.png" alt="IQS" onerror="this.style.display='none'">
   <h1>Inventario Equipos</h1>
-  <button class="sec" onclick="abrirPrestamos()" title="Préstamos" style="position:relative">🔁<span class="bdg" id="pBdg"></span></button>
-  <button class="sec" onclick="abrirInventario()" title="Toma de inventario">📋</button>
-  <button class="sec" onclick="abrirInforme()" title="Informe PDF">📄</button>
-  <button class="sec" onclick="abrirGraficos()" title="Gráficos">📈</button>
-  <button class="sec" onclick="abrirCats()" title="Categorías">🗂️</button>
-  <button class="sec" id="syncIco" onclick="abrirSync()" title="Sincronización" style="opacity:.45">☁️</button>
-  <button class="sec" onclick="abrirMenu()" title="Menú">☰</button>
+  <button class="sec hb" onclick="abrirPrestamos()" title="Préstamos y devoluciones" aria-label="Préstamos y devoluciones"><svg class="ic"><use href="#i-prest"/></svg><span class="bdg" id="pBdg"></span></button>
+  <button class="sec hb" onclick="abrirInventario()" title="Toma de inventario" aria-label="Toma de inventario"><svg class="ic"><use href="#i-inv"/></svg></button>
+  <button class="sec hb extra" onclick="abrirInforme()" title="Informe PDF" aria-label="Informe PDF"><svg class="ic"><use href="#i-pdf"/></svg></button>
+  <button class="sec hb extra" onclick="abrirGraficos()" title="Gráficos" aria-label="Gráficos"><svg class="ic"><use href="#i-graf"/></svg></button>
+  <button class="sec hb extra" onclick="abrirCats()" title="Categorías" aria-label="Categorías"><svg class="ic"><use href="#i-cats"/></svg></button>
+  <button class="sec hb off" id="syncIco" onclick="abrirSync()" title="Sincronización" aria-label="Sincronización"><svg class="ic"><use href="#i-nube"/></svg></button>
+  <button class="sec hb" onclick="abrirMenu()" title="Menú (informe, gráficos, categorías, respaldo…)" aria-label="Menú"><svg class="ic"><use href="#i-menu"/></svg></button>
 </header>
 
 <main>
@@ -270,7 +287,7 @@
 
 <!-- Menú -->
 <dialog id="dMenu"><div class="dlg">
-  <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.18</small></h2>
+  <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.20</small></h2>
   <div style="display:grid;gap:8px">
     <button onclick="abrirInventario()">📋 Toma de inventario (escaneo QR)</button>
     <button onclick="abrirPrestamos()">🔁 Préstamos y devoluciones</button>
@@ -620,8 +637,9 @@ window.InvApp={
   listo(){if(esperandoDatos)finEspera();},
   estadoSync(txt,tipo){
     syncTxt.textContent=txt;
-    syncIco.textContent={ok:"☁️",sync:"🔄",err:"⚠️",off:"☁️"}[tipo]||"☁️";
-    syncIco.style.opacity=tipo==="off"?.45:1;syncIco.title=txt;
+    const t=["ok","sync","err"].includes(tipo)?tipo:"off";
+    syncIco.className="sec hb "+t;syncIco.title=txt;syncIco.setAttribute("aria-label","Sincronización: "+txt);
+    syncIco.querySelector("use").setAttribute("href",{ok:"#i-nube-ok",sync:"#i-sync",err:"#i-alerta",off:"#i-nube"}[t]);
     pintarSync();
   }
 };
