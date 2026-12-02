@@ -1206,10 +1206,6 @@ function etqCert(doc,e,x,y,LW,LH){
   const lg=logoSup();if(lg){let w=8.8,hh=w/lg.r;if(hh>HC-2.8){hh=HC-2.8;w=hh*lg.r;}doc.addImage(lg.d,"PNG",x+1.5+(9.6-w)/2,y+1+(HC-2-hh)/2,w,hh);}
   doc.setTextColor(255);doc.setFont(undefined,"bold");doc.setFontSize(6.4);
   doc.text("EQUIPO CERTIFICADO",x+12.6,y+4.3);
-  // Timbre en el encabezado (sobre círculo blanco)
-  {const dc=HC-0.9,tx=x+LW-1.4-dc,ty=y+(HC-dc)/2;
-   doc.setFillColor(255,255,255);doc.circle(tx+dc/2,ty+dc/2,dc/2,"F");
-   if(selloData){const t=dc-0.4;doc.addImage(selloData.d,"PNG",tx+0.2,ty+0.2,t,t);}}
   // Borde
   doc.setDrawColor(...AZ);doc.setLineWidth(0.4);doc.roundedRect(x,y,LW,LH,2,2,"S");
   // Campos (zona izquierda)
@@ -1241,6 +1237,10 @@ function etqCert(doc,e,x,y,LW,LH){
     doc.setDrawColor(90);doc.setLineWidth(0.12);doc.line(cx+1.2,yl,x+LW-1.2,yl);
     doc.setFontSize(3.1);doc.setTextColor(60);doc.text("Firma aprobación",cx+cw/2,yl+1.5,{align:"center"});
   }
+  // Timbre abajo, sobre el final de "Aprobado por" y el separador
+  {const d=6,tx=x+29.9-d/2,ty=y+21.3-d/2;
+   if(selloData)doc.addImage(selloData.d,"PNG",tx,ty,d,d);
+   else if(logoData){const w=d,hh=w/logoData.r;doc.addImage(logoData.d,"PNG",tx,ty+(d-hh)/2,w,hh);}}
   doc.setTextColor(0);doc.setLineWidth(0.1);doc.setDrawColor(150);
 }
 
