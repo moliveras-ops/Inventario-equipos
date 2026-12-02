@@ -1213,7 +1213,7 @@ function etqCert(doc,e,x,y,LW,LH){
   const uc=(e.certs||[]).slice().sort((a,b)=>(a.fecha||"").localeCompare(b.fecha||"")||(a.emitido||"").localeCompare(b.emitido||"")).pop();
   const aprobo=uc&&uc.f2&&uc.f2.nombre||"";   // firma "Revisado / aprobado por" del último certificado
   const campos=[["Marca:",e.marca],["Modelo:",e.modelo],["N° de serie:",e.serie],["Fecha:",fmt(uc&&uc.fecha>=(e.fcal||"")?uc.fecha:e.fcal)],["Aprobado por:",aprobo]];
-  const cx=x+33,x0=x+12.9,x1=cx-1.2;
+  const cx=x+30,x0=x+12.9,x1=cx-1.2;
   const linea=(et,val,yy)=>{
     doc.setFont(undefined,"bold");doc.setFontSize(4.3);doc.text(et,x+1.8,yy);
     doc.setDrawColor(90);doc.setLineWidth(0.12);doc.line(x0,yy+0.6,x1,yy+0.6);
@@ -1226,20 +1226,20 @@ function etqCert(doc,e,x,y,LW,LH){
   doc.text("No retirar esta etiqueta",(x+1.8+x1)/2,y+LH-1.1,{align:"center"});
   // Separador vertical
   doc.setDrawColor(...AZ);doc.setLineWidth(0.15);doc.line(cx,y+HC+1,cx,y+LH-1.2);
-  // Zona derecha: sello + firma de quien aprobó
-  const cw=x+LW-cx,fz=uc&&uc.f2;
-  if(fz&&fz.png){
-    const sd=8.6,sx=cx+(cw-sd)/2,sy=y+HC+0.7;
-    if(selloData)doc.addImage(selloData.d,"PNG",sx,sy,sd,sd);
-    else if(logoData){const w=sd,hh=w/logoData.r;doc.addImage(logoData.d,"PNG",sx,sy+(sd-hh)/2,w,hh);}
+  // Zona derecha: QR del equipo + sello (y firma de quien aprobó, si existe)
+  const cw=x+LW-cx,fz=uc&&uc.f2,hasF=!!(fz&&fz.png);
+  const qd=10,sd=6.4,bx=cx+0.7;
+  const top=y+HC+(hasF?0.5:0),alto=hasF?(y+LH-3-4.6)-top:(y+LH-top);
+  const qy=top+(alto-qd)/2;
+  try{doc.addImage(qrDataURL(urlEq(e.id),240),"PNG",bx,qy,qd,qd);}catch(err){}
+  const sx=bx+qd+0.4,sy=top+(alto-sd)/2;
+  if(selloData)doc.addImage(selloData.d,"PNG",sx,sy,sd,sd);
+  else if(logoData){const w=sd,hh=w/logoData.r;doc.addImage(logoData.d,"PNG",sx,sy+(sd-hh)/2,w,hh);}
+  if(hasF){
     const r=fz.r||3,yl=y+LH-3;let w=cw-2.4,hh=w/r;if(hh>4.4){hh=4.4;w=hh*r;}
     try{doc.addImage(fz.png,"PNG",cx+(cw-w)/2,yl-0.2-hh,w,hh);}catch(err){}
     doc.setDrawColor(90);doc.setLineWidth(0.12);doc.line(cx+1.2,yl,x+LW-1.2,yl);
     doc.setFontSize(3.1);doc.setTextColor(60);doc.text("Firma aprobación",cx+cw/2,yl+1.5,{align:"center"});
-  }else{
-    const sd=11,sx=cx+(cw-sd)/2,sy=y+HC+(LH-HC-sd)/2;
-    if(selloData)doc.addImage(selloData.d,"PNG",sx,sy,sd,sd);
-    else if(logoData){const w=sd,hh=w/logoData.r;doc.addImage(logoData.d,"PNG",sx,sy+(sd-hh)/2,w,hh);}
   }
   doc.setTextColor(0);doc.setLineWidth(0.1);doc.setDrawColor(150);
 }
