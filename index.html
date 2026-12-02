@@ -1943,6 +1943,7 @@ async function invMarcar(id){const ev=invEvt();const r=await invRegistrar(id,ev)
 async function invQuitar(id){
   const ev=invEvt(),e=equipos.find(x=>x.id===id);if(!e||!invReg(e,ev))return;
   if(!confirm(`¿Quitar el registro de S/N ${e.serie} de este inventario?`))return;
+  if(!await pedirClave("Para quitar el registro de S/N "+e.serie+" escribe tu contraseña de inicio de sesión."))return;
   delete e.inv[ev.id];await dbPut(e);invPintar();render();
 }
 function invCrearDesde(cod){
@@ -2303,6 +2304,7 @@ async function agregarCat(){
 }
 async function borrarCat(i){
   if(equipos.some(e=>e.cat===cats[i]))return alert("Hay equipos en esta categoría. Cámbialos antes de borrarla.");
+  if(!await pedirClave('Para eliminar la categoría "'+cats[i]+'" escribe tu contraseña de inicio de sesión.'))return;
   cats.splice(i,1);await cfgSet("cats",cats);llenarSelects();pintarCats();render();
 }
 const blobToDataURL=b=>new Promise((ok,err)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=err;r.readAsDataURL(b)});
@@ -2318,6 +2320,7 @@ async function restaurar(inp){
   try{
     const d=JSON.parse(await f.text());
     if(!confirm(`Se importarán ${d.equipos.length} equipos${d.docs&&d.docs.length?` y ${d.docs.length} certificados adjuntos`:""} (se actualizan los que ya existan). ¿Continuar?`))return;
+    if(!await pedirClave("Para restaurar el respaldo escribe tu contraseña de inicio de sesión.")){inp.value="";return;}
     for(const e of d.equipos){ if(!e.serie&&e.cod)e.serie=e.cod; await dbPut(e); }
     for(const x of d.docs||[]){ if(!x.id.startsWith("fab_"))continue; const blob=await (await fetch(x.data)).blob(); await docPut({id:x.id,nombre:x.nombre,tipo:x.tipo,data:blob}); }
     cats=[...new Set([...cats,...(d.cats||[])])];await cfgSet("cats",cats);
