@@ -1934,6 +1934,10 @@ function cargarJsQR(){
 }
 async function invEscanear(){
   const ev=invEvt();if(!ev||ev.cerrado)return;invSetActivo(ev.id);
+  if(esNativo()){
+    scEv.textContent="📋 "+ev.nom;scContador();scRes.innerHTML="Apunta la cámara al código QR de la etiqueta.";scMarco.className="";
+    dScan.showModal();scNativoIniciar();return;
+  }
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia)return alert("Este navegador no permite usar la cámara. Usa \"Ingresar N° de serie\".");
   scEv.textContent="📋 "+ev.nom;scContador();
   scRes.innerHTML="Apunta la cámara al código QR de la etiqueta.";scMarco.className="";
@@ -1962,14 +1966,26 @@ async function scLeer(){
       const cx=scCanvas.getContext("2d",{willReadFrequently:true});cx.drawImage(scVideo,0,0,cw,ch);
       const q=jsQR(cx.getImageData(0,0,cw,ch).data,cw,ch,{inversionAttempts:"dontInvert"});if(q)txt=q.data;
     }
-    if(txt){
-      const ahora=Date.now();
-      if(txt===scUlt.cod&&ahora-scUlt.t<2500){scUlt.t=ahora;}     // mismo QR aún frente a la cámara: se ignora
-      else{scUlt={cod:txt,t:ahora};const r=await invRegistrar(txt,invEvt()||invActivo());scMostrar(r);scAviso(r.tipo);if(dInv.open)invPintar();}
-    }
+    if(txt)await scProcesar(txt);
   }catch(e){console.warn(e);}
   scOcupado=false;
 }
+async function scProcesar(txt){
+  const ahora=Date.now();
+  if(txt===scUlt.cod&&ahora-scUlt.t<2500){scUlt.t=ahora;return;}     // mismo QR aún frente a la cámara: se ignora
+  scUlt={cod:txt,t:ahora};const r=await invRegistrar(txt,invEvt()||invActivo());scMostrar(r);scAviso(r.tipo);if(dInv.open)invPintar();
+}
+/* App Android: el escáner nativo (CameraX + ML Kit) envía cada QR a esta función */
+const esNativo=()=>!!window.AndroidScanner;
+window.nativoQR=txt=>{if(dScan.open)scProcesar(String(txt));};
+window.scNativoLuz=ok=>{scLuzBtn.style.display=ok?"":"none";};
+window.scNativoError=()=>{if(dScan.open)dScan.close();};
+function scNativoIniciar(mover){
+  if(!mover)scLuzBtn.style.display="none";
+  requestAnimationFrame(()=>{const r=scWrap.getBoundingClientRect();
+    AndroidScanner[mover?"mover":"iniciar"](r.left,r.top+44,r.width,Math.max(80,r.height-44));});   // deja visible la barra del contador
+}
+addEventListener("resize",()=>{if(esNativo()&&dScan.open)scNativoIniciar(true);});   // p. ej. al abrir el teclado
 /* Datos que se agregan al equipo durante el evento (condición, observación, ubicación) */
 const INV_COND=["Conforme","Dañado","Falta accesorio","Requiere calibración","Requiere reparación"];
 let scTim={};
@@ -2011,8 +2027,9 @@ function scAviso(tipo){
     const o=scAudio.createOscillator(),g=scAudio.createGain();o.connect(g);g.connect(scAudio.destination);
     o.frequency.value=tipo==="ok"?1400:tipo==="dup"?700:300;g.gain.value=.15;o.start();o.stop(scAudio.currentTime+(tipo==="ok"?.09:.22));}catch(e){}
 }
-async function scLinterna(){if(!scTrack)return;scLuz=!scLuz;try{await scTrack.applyConstraints({advanced:[{torch:scLuz}]});}catch(e){scLuz=false;}}
+async function scLinterna(){if(esNativo()){scLuz=!scLuz;AndroidScanner.linterna(scLuz);return;}if(!scTrack)return;scLuz=!scLuz;try{await scTrack.applyConstraints({advanced:[{torch:scLuz}]});}catch(e){scLuz=false;}}
 function scDetener(){
+  if(window.AndroidScanner){try{AndroidScanner.detener();}catch(e){}scLuz=false;}
   clearInterval(scLoop);scLoop=null;
   if(scStream)scStream.getTracks().forEach(t=>t.stop());scStream=null;scTrack=null;scVideo.srcObject=null;
   if(dInv.open)invPintar();render();
