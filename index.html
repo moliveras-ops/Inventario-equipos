@@ -135,6 +135,10 @@
   #scMarco.ok{border-color:#32d583}#scMarco.dup{border-color:#fdb022}#scMarco.err{border-color:#f97066}
   #scRes{padding:10px 14px;min-height:64px;font-size:.95rem;background:#101828}
   #scRes b{font-size:1.05rem}
+  .invth{height:30px;width:40px;object-fit:cover;border-radius:5px;vertical-align:middle;border:1px solid #d0d5dd}
+  .scfoto{display:flex;align-items:center;gap:8px;margin-top:8px;font-size:.85rem}
+  .scfoto img{height:44px;width:58px;object-fit:cover;border-radius:6px}
+  .scfoto button{padding:8px 12px}
   .scdat{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
   .scdat select,.scdat input{padding:8px;font-size:.9rem;border-radius:8px;border:1px solid #475467;background:#1d2939;color:#fff;min-width:0}
   .scdat .full{grid-column:1/3}
@@ -287,7 +291,7 @@
 
 <!-- Menú -->
 <dialog id="dMenu"><div class="dlg">
-  <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.20</small></h2>
+  <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.21</small></h2>
   <div style="display:grid;gap:8px">
     <button onclick="abrirInventario()">📋 Toma de inventario (escaneo QR)</button>
     <button onclick="abrirPrestamos()">🔁 Préstamos y devoluciones</button>
@@ -301,6 +305,7 @@
     <button class="sec" onclick="abrirSync()">☁️ Sincronización en la nube</button>
     <button class="sec" onclick="respaldo()">💾 Descargar respaldo (JSON)</button>
     <button class="sec" onclick="document.getElementById('impJson').click()">⤴️ Restaurar respaldo</button>
+    <input type="file" id="ivFotoIn" accept="image/*" capture="environment" hidden onchange="invFotoCargada(this)">
     <input type="file" id="impJson" accept=".json" hidden onchange="restaurar(this)">
     <button class="sec" onclick="dMenu.close()">Cerrar</button>
   </div>
@@ -457,6 +462,7 @@
         <div><label>Nombre *</label><input id="iv_nom"></div>
         <div><label>Lugar / bodega</label><input id="iv_ubic" placeholder="Bodega Concepción…"></div>
       </div>
+      <label class="chk"><input type="checkbox" id="iv_foto" checked> 📷 Tomar una foto nueva de cada equipo en este inventario</label>
       <label class="chk"><input type="checkbox" id="iv_act"> Actualizar la "Ubicación / responsable" de los equipos escaneados con este lugar</label>
       <label>Categorías a inventariar</label>
       <div class="ccats" id="iv_cats"></div>
@@ -1787,6 +1793,7 @@ function invActivo(){let id=null;try{id=localStorage.getItem(INV_KEY);}catch(e){
 function invSetActivo(id){try{id?localStorage.setItem(INV_KEY,id):localStorage.removeItem(INV_KEY);}catch(e){}}
 const invEvt=()=>invEvs.find(v=>v.id===invVer);
 const invReg=(e,ev)=>e.inv&&e.inv[ev.id];
+const invSinFoto=ev=>ev.foto?equipos.filter(e=>invReg(e,ev)&&!invReg(e,ev).foto).length:0;
 const invEnAlcance=(e,ev)=>ev.cerrado&&ev.esperados?ev.esperados.includes(e.id):(e.est!=="Dado de baja"&&(!ev.cats||!ev.cats.length||ev.cats.includes(e.cat)));
 const invEsperados=ev=>equipos.filter(e=>invEnAlcance(e,ev));
 function invResumen(ev){
@@ -1827,7 +1834,7 @@ function invPintar(){
   }
   const r=invResumen(ev),pc=r.esp.length?r.enc.length/r.esp.length*100:0;
   ivTit.textContent="📋 "+ev.nom;
-  ivInfo.innerHTML=[ev.ubic?"Lugar: <b>"+esc(ev.ubic)+"</b>":"",`Categorías: ${ev.cats&&ev.cats.length?ev.cats.map(esc).join(", "):"Todas"}`,`Inicio: ${fHora(ev.creado)}${ev.por?" ("+esc(ev.por)+")":""}`,ev.cerrado?`<b>Cerrado: ${fHora(ev.cerrado)}</b>`:"",ev.actUbic&&ev.ubic?"Actualiza la ubicación de los equipos escaneados":""].filter(Boolean).join(" · ");
+  ivInfo.innerHTML=[ev.ubic?"Lugar: <b>"+esc(ev.ubic)+"</b>":"",`Categorías: ${ev.cats&&ev.cats.length?ev.cats.map(esc).join(", "):"Todas"}`,`Inicio: ${fHora(ev.creado)}${ev.por?" ("+esc(ev.por)+")":""}`,ev.cerrado?`<b>Cerrado: ${fHora(ev.cerrado)}</b>`:"",ev.actUbic&&ev.ubic?"Actualiza la ubicación de los equipos escaneados":"",ev.foto?"📷 Foto nueva por equipo"+(invSinFoto(ev)?` — <b class="invpend">sin foto: ${invSinFoto(ev)}</b>`:" — completas"):""].filter(Boolean).join(" · ");
   ivBar.style.width=pc+"%";
   ivStats.innerHTML=`<div>Esperados: <b>${r.esp.length}</b></div><div>Encontrados: <b class="invok">${r.enc.length}</b></div><div>Faltantes: <b class="invpend">${r.pend.length}</b></div>${r.prest.length?`<div>Faltantes en préstamo: <b style="color:#6941c6">${r.prest.length}</b></div>`:""}<div>Fuera de alcance: <b class="invfuera">${r.fuera.length}</b></div><div>QR no reconocidos: <b class="venc">${r.desc.length}</b></div>`;
   ivAcciones.style.display=ev.cerrado?"none":"";
@@ -1848,7 +1855,7 @@ function invPintarLista(){
     .sort((a,b)=>invTab==="enc"?(invReg(b,ev).f||"").localeCompare(invReg(a,ev).f||""):(a.cat+a.serie).localeCompare(b.cat+b.serie,"es",{numeric:true}));
   ivLista.innerHTML=l.length?l.map(e=>{const g=invReg(e,ev),p=prestActivo(e);
     return `<div class="evit"><a href="#" onclick="invVerEq('${e.id}');return false">${ICONOS[e.cat]||"🔧"} S/N ${esc(e.serie)}</a> <small>${esc([e.cat,e.marca,e.modelo].filter(Boolean).join(" · "))}${e.ubic?" · "+esc(e.ubic):""}</small>${g&&(g.cond||g.obs)?`<br><small style="color:${g.cond&&g.cond!=="Conforme"?"#b54708":"#667085"}">${esc([g.cond,g.obs].filter(Boolean).join(" · "))}</small>`:""}
-    <span class="st">${g?`<span class="invok">✓ ${fHora(g.f)}</span>${g.por?` <small style="font-weight:normal;color:#667085">${esc(g.por.split("@")[0])}</small>`:""}${ev.cerrado?"":` <button class="sec" style="padding:2px 8px" title="Quitar registro" onclick="invQuitar('${e.id}')">↶</button>`}`
+    <span class="st">${g?`${g.foto?`<img class="invth" src="${g.foto}"> `:ev.foto&&!ev.cerrado?`<button style="padding:2px 8px" title="Tomar foto" onclick="invFotoInput('${e.id}')">📷</button> `:ev.foto?'<small style="color:#b54708">sin foto</small> ':""}<span class="invok">✓ ${fHora(g.f)}</span>${g.por?` <small style="font-weight:normal;color:#667085">${esc(g.por.split("@")[0])}</small>`:""}${ev.cerrado?"":` <button class="sec" style="padding:2px 8px" title="Quitar registro" onclick="invQuitar('${e.id}')">↶</button>`}`
       :`${p?`<span style="color:#6941c6">⏳ En préstamo: ${esc(p.quien)}</span>`:'<span class="invpend">Faltante</span>'}${ev.cerrado?"":` <button style="padding:2px 8px" title="Marcar encontrado" onclick="invMarcar('${e.id}')">✓</button>`}`}</span></div>`;}).join("")
     :`<p style="text-align:center;color:#667085">${invTab==="pend"?"¡No faltan equipos!":"Sin equipos."}</p>`;
 }
@@ -1863,13 +1870,13 @@ async function invCrear(){
   const cs=[...iv_cats.querySelectorAll("input:checked")].map(x=>x.value);
   if(!cs.length)return alert("Selecciona al menos una categoría.");
   const ev={id:"inv_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nom,ubic:iv_ubic.value.trim(),actUbic:iv_act.checked,
-    cats:cs.length===cats.length?[]:cs,creado:new Date().toISOString(),por:invUsuario(),cerrado:null,desc:[]};
+    cats:cs.length===cats.length?[]:cs,foto:iv_foto.checked,creado:new Date().toISOString(),por:invUsuario(),cerrado:null,desc:[]};
   invEvs.push(ev);await guardarInvs();invSetActivo(ev.id);invVer=ev.id;invTab="pend";invNuevo.style.display="none";invPintar();render();
 }
 function invAbrir(id){invVer=id;invTab="pend";ivQ.value="";const ev=invEvt();if(ev&&!ev.cerrado)invSetActivo(id);invPintar();render();}
 async function invCerrar(){
   const ev=invEvt(),r=invResumen(ev);
-  if(!confirm(`¿Cerrar el inventario "${ev.nom}"?\n\nEncontrados: ${r.enc.length} de ${r.esp.length}\nFaltantes: ${r.pend.length}\n\nLuego podrás descargar el informe. Se puede reabrir si es necesario.`))return;
+  if(!confirm(`¿Cerrar el inventario "${ev.nom}"?\n\nEncontrados: ${r.enc.length} de ${r.esp.length}\nFaltantes: ${r.pend.length}${invSinFoto(ev)?`\n⚠️ Equipos sin foto nueva: ${invSinFoto(ev)}`:""}\n\nLuego podrás descargar el informe. Se puede reabrir si es necesario.`))return;
   ev.esperados=r.esp.map(e=>e.id);ev.cerrado=new Date().toISOString();ev.porCierre=invUsuario();
   await guardarInvs();if(invActivo()?.id===ev.id||!invActivo())invSetActivo(null);invPintar();render();
 }
@@ -1935,6 +1942,30 @@ function invPintarDet(e){
       :`<span class="invpend">Aún no inventariado</span> <button style="padding:6px 12px;margin-left:6px" onclick="invMarcarDet('${e.id}')">✓ Marcar inventariado</button>`)+`</div>`;
 }
 async function invMarcarDet(id){const r=await invRegistrar(id);toast(invMsg(r).txt);ver(id);if(dInv.open)invPintar();}
+
+/* Foto del equipo en cada inventario (se toma de nuevo en cada evento) */
+let invFotoId=null;
+function invFotoInput(id){invFotoId=id;ivFotoIn.value="";ivFotoIn.click();}
+function invFotoCargada(inp){
+  const f=inp.files[0];if(!f||!invFotoId)return;const id=invFotoId;
+  const img=new Image();img.onload=()=>{
+    const k=Math.min(1,640/Math.max(img.width,img.height)),c=document.createElement("canvas");
+    c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+    URL.revokeObjectURL(img.src);invGuardarFoto(id,c.toDataURL("image/jpeg",0.6));
+  };img.onerror=()=>alert("No se pudo leer la foto.");img.src=URL.createObjectURL(f);
+}
+async function invGuardarFoto(id,data){
+  const ev=invEvt()||invActivo(),e=equipos.find(x=>x.id===id);if(!ev||!e||ev.cerrado)return;
+  const g=invReg(e,ev);if(!g)return alert("Primero escanea o marca el equipo en este inventario.");
+  e.inv=Object.assign({},e.inv,{[ev.id]:Object.assign({},g,{foto:data})});
+  while(JSON.stringify(e).length>900000){   // la nube admite ~1 MB por equipo: se quitan las fotos de inventarios más antiguos
+    const k=Object.keys(e.inv).filter(x=>x!==ev.id&&e.inv[x].foto).sort((a,b)=>(e.inv[a].f||"").localeCompare(e.inv[b].f||""))[0];
+    if(!k)break;const c=Object.assign({},e.inv[k]);delete c.foto;e.inv[k]=c;
+  }
+  await dbPut(e);
+  const b=document.getElementById("scFotoBox");if(b&&dScan.open)b.innerHTML=scFotoHtml(e,ev);
+  if(dInv.open)invPintar();toast("📷 Foto guardada: S/N "+e.serie);
+}
 
 /* Ingreso manual (sin cámara o etiqueta dañada) */
 async function invManual(){
@@ -2013,7 +2044,14 @@ function scForm(r){
   const f=c=>`oninput="scDato('${id}','${c}',this.value)"`;
   return `<div class="scdat"><select onchange="scDato('${id}','cond',this.value,1)"><option value="">Condición…</option>${INV_COND.map(c=>`<option${g.cond===c?" selected":""}>${c}</option>`).join("")}</select>`+
     `<input placeholder="Ubicación" value="${esc(g.ubic||"")}" ${f("ubic")}>`+
-    `<input class="full" placeholder="Observación" value="${esc(g.obs||"")}" ${f("obs")}></div>`;
+    `<input class="full" placeholder="Observación" value="${esc(g.obs||"")}" ${f("obs")}></div>`+
+    `<div class="scfoto" id="scFotoBox">${scFotoHtml(e,ev)}</div>`;
+}
+function scFotoHtml(e,ev){
+  const g=invReg(e,ev)||{},id=esc(e.id).replace(/'/g,"&#39;");
+  const falta=ev.foto&&!g.foto;
+  return (g.foto?`<img src="${g.foto}">`:"")+`<button class="${falta?"":"sec"}" onclick="invFotoInput('${id}')">📷 ${g.foto?"Repetir foto":"Tomar foto"}</button>`+
+    (falta?`<span style="color:#fdb022">Falta la foto de este inventario</span>`:g.foto?`<span style="color:#32d583">Foto lista</span>`:"");
 }
 function scDato(id,campo,valor,ya){
   const k=id+"|"+campo;if(scTim[k])clearTimeout(scTim[k].t);
@@ -2057,11 +2095,11 @@ function scDetener(){
 function invFilas(ev){
   const r=invResumen(ev),f=[];
   const fila=(e,res)=>{const g=invReg(e,ev),p=prestActivo(e);return {"Resultado":res,"N° serie":e.serie,"Categoría":e.cat,"Marca":e.marca||"","Modelo":e.modelo||"","Estado":e.est,
-    "Ubicación":e.ubic||"","Fecha/hora escaneo":g?fHora(g.f):"","Escaneado por":g?g.por||"":"","Condición (evento)":g?g.cond||"":"","Observación (evento)":g?g.obs||"":"","Lugar escaneo":g?g.ubic||"":"","Préstamo actual":p?`${p.quien} — ${p.dest}`:""};};
+    "Ubicación":e.ubic||"","Fecha/hora escaneo":g?fHora(g.f):"","Escaneado por":g?g.por||"":"","Foto":g?(g.foto?"Sí":"No"):"","Condición (evento)":g?g.cond||"":"","Observación (evento)":g?g.obs||"":"","Lugar escaneo":g?g.ubic||"":"","Préstamo actual":p?`${p.quien} — ${p.dest}`:""};};
   r.enc.forEach(e=>f.push(fila(e,"Encontrado")));
   r.pend.forEach(e=>f.push(fila(e,prestActivo(e)?"Faltante (en préstamo)":"Faltante")));
   r.fuera.forEach(e=>f.push(fila(e,"Fuera de alcance")));
-  r.desc.forEach(c=>f.push({"Resultado":"QR no reconocido","N° serie":c,"Categoría":"","Marca":"","Modelo":"","Estado":"","Ubicación":"","Fecha/hora escaneo":"","Escaneado por":"","Condición (evento)":"","Observación (evento)":"","Lugar escaneo":"","Préstamo actual":""}));
+  r.desc.forEach(c=>f.push({"Resultado":"QR no reconocido","N° serie":c,"Categoría":"","Marca":"","Modelo":"","Estado":"","Ubicación":"","Fecha/hora escaneo":"","Escaneado por":"","Foto":"","Condición (evento)":"","Observación (evento)":"","Lugar escaneo":"","Préstamo actual":""}));
   return f;
 }
 const invArchivo=ev=>ev.nom.replace(/[^\wáéíóúñÁÉÍÓÚÑ\-]+/g,"_");
