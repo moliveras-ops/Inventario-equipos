@@ -314,7 +314,7 @@
 
 <!-- Menú -->
 <dialog id="dMenu"><div class="dlg">
-  <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.21</small></h2>
+  <h2>Opciones <small style="font-weight:normal;color:#667085;font-size:.75rem">versión 1.22</small></h2>
   <div class="mgrid">
     <button class="mi sec" onclick="abrirInventario()"><svg class="ic"><use href="#i-inv"/></svg>Inventario QR</button>
     <button class="mi sec" onclick="abrirPrestamos()"><svg class="ic"><use href="#i-prest"/></svg>Préstamos</button>
@@ -371,6 +371,11 @@
 </div></dialog>
 
 <!-- Categorías -->
+<dialog id="dRegEd"><div class="dlg">
+  <h2 id="regEdTit">Editar registro</h2>
+  <div id="regEdBody" style="background:#101828;color:#fff;padding:12px;border-radius:10px"></div>
+  <div class="acts"><button onclick="dRegEd.close()">Listo</button></div>
+</div></dialog>
 <dialog id="dCats"><div class="dlg">
   <h2>Categorías</h2>
   <div id="catLista"></div>
@@ -481,7 +486,7 @@
     <div class="hint" style="font-size:.85rem">Inicia un evento de inventario y escanea los QR de las etiquetas uno tras otro: cada equipo queda registrado como encontrado. Al terminar obtienes el informe de encontrados y faltantes.</div>
     <div class="acts" style="justify-content:flex-start"><button onclick="invNuevoForm()">➕ Nuevo inventario</button></div>
     <div id="invNuevo" style="display:none" class="pgrp">
-      <h3 style="margin-top:0">Nuevo evento de inventario</h3>
+      <h3 style="margin-top:0" id="ivFormTit">Nuevo evento de inventario</h3>
       <div class="grid2">
         <div><label>Nombre *</label><input id="iv_nom"></div>
         <div><label>Lugar / bodega</label><input id="iv_ubic" placeholder="Bodega Concepción…"></div>
@@ -491,7 +496,7 @@
       <label>Categorías a inventariar</label>
       <div class="ccats" id="iv_cats"></div>
       <div class="hint">Los equipos "Dado de baja" no se cuentan como esperados.</div>
-      <div class="acts"><button class="sec" onclick="invNuevo.style.display='none'">Cancelar</button><button onclick="invCrear()">Iniciar inventario</button></div>
+      <div class="acts"><button class="sec" onclick="invNuevo.style.display='none';if(invEditId){invEditId=null;invVer=invVerAnt;invPintar();}">Cancelar</button><button id="ivGuardarBtn" onclick="invCrear()">Iniciar inventario</button></div>
     </div>
     <div id="invEvsL" style="margin-top:10px"></div>
     <div class="acts"><button class="sec" onclick="dInv.close()">Cerrar</button></div>
@@ -513,6 +518,7 @@
       <button class="sec" onclick="invExcel()">📊 Excel</button>
       <button class="sec" id="ivPdfBtn" onclick="invPDF()">📄 Informe PDF</button>
       <button class="del" id="ivCerrarBtn" onclick="invCerrar()">Cerrar inventario</button>
+      <button class="sec" onclick="invEditar()">✏️ Editar datos</button>
       <button class="sec" id="ivReabrirBtn" onclick="invReabrir()">Reabrir</button>
       <button class="del" onclick="invEliminar()">🗑️ Eliminar inventario</button>
     </div>
@@ -1934,12 +1940,23 @@ function invPintarLista(){
     .sort((a,b)=>invTab==="enc"?(invReg(b,ev).f||"").localeCompare(invReg(a,ev).f||""):(a.cat+a.serie).localeCompare(b.cat+b.serie,"es",{numeric:true}));
   ivLista.innerHTML=l.length?l.map(e=>{const g=invReg(e,ev),p=prestActivo(e);
     return `<div class="evit"><a href="#" onclick="invVerEq('${e.id}');return false">${ICONOS[e.cat]||"🔧"} S/N ${esc(e.serie)}</a> <small>${esc([e.cat,e.marca,e.modelo].filter(Boolean).join(" · "))}${e.ubic?" · "+esc(e.ubic):""}</small>${g&&(g.cond||g.obs)?`<br><small style="color:${g.cond&&g.cond!=="Conforme"?"#b54708":"#667085"}">${esc([g.cond,g.obs].filter(Boolean).join(" · "))}</small>`:""}
-    <span class="st">${g?`${g.foto?`<img class="invth" src="${g.foto}"> `:ev.foto&&!ev.cerrado?`<button style="padding:2px 8px" title="Tomar foto" onclick="invFotoInput('${e.id}')">📷</button> `:ev.foto?'<small style="color:#b54708">sin foto</small> ':""}<span class="invok">✓ ${fHora(g.f)}</span>${g.por?` <small style="font-weight:normal;color:#667085">${esc(g.por.split("@")[0])}</small>`:""}${ev.cerrado?"":` <button class="sec" style="padding:2px 8px" title="Quitar registro" onclick="invQuitar('${e.id}')">↶</button>`}`
+    <span class="st">${g&&!ev.cerrado?`<button class="sec" style="padding:2px 8px" title="Editar datos" onclick="invEditarReg('${e.id}')">✏️</button> `:""}${g?`${g.foto?`<img class="invth" src="${g.foto}"> `:ev.foto&&!ev.cerrado?`<button style="padding:2px 8px" title="Tomar foto" onclick="invFotoInput('${e.id}')">📷</button> `:ev.foto?'<small style="color:#b54708">sin foto</small> ':""}<span class="invok">✓ ${fHora(g.f)}</span>${g.por?` <small style="font-weight:normal;color:#667085">${esc(g.por.split("@")[0])}</small>`:""}${ev.cerrado?"":` <button class="sec" style="padding:2px 8px" title="Quitar registro" onclick="invQuitar('${e.id}')">↶</button>`}`
       :`${p?`<span style="color:#6941c6">⏳ En préstamo: ${esc(p.quien)}</span>`:'<span class="invpend">Faltante</span>'}${ev.cerrado?"":` <button style="padding:2px 8px" title="Marcar encontrado" onclick="invMarcar('${e.id}')">✓</button>`}`}</span></div>`;}).join("")
     :`<p style="text-align:center;color:#667085">${invTab==="pend"?"¡No faltan equipos!":"Sin equipos."}</p>`;
 }
 function invVerEq(id){ver(id);}
+let invEditId=null,invVerAnt=null;
+function invEditar(){
+  const ev=invEvt();if(!ev)return;
+  invEditId=ev.id;invVerAnt=ev.id;invVer=null;invPintar();
+  iv_nom.value=ev.nom;iv_ubic.value=ev.ubic||"";iv_act.checked=!!ev.actUbic;iv_foto.checked=!!ev.foto;
+  const sel=ev.cats&&ev.cats.length?ev.cats:cats;
+  iv_cats.innerHTML=cats.map(c=>`<label><input type="checkbox" value="${esc(c)}"${sel.includes(c)?" checked":""}${ev.cerrado?" disabled":""}> ${esc(c)} (${equipos.filter(e=>e.cat===c&&e.est!=="Dado de baja").length})</label>`).join("");
+  ivFormTit.textContent="Editar inventario"+(ev.cerrado?" (cerrado: para cambiar categorías, reábrelo)":"");
+  ivGuardarBtn.textContent="Guardar cambios";invNuevo.style.display="";iv_nom.focus();
+}
 function invNuevoForm(){
+  invEditId=null;ivFormTit.textContent="Nuevo evento de inventario";ivGuardarBtn.textContent="Iniciar inventario";
   iv_nom.value="Inventario "+fmt(hoy());iv_ubic.value="";iv_act.checked=false;
   iv_cats.innerHTML=cats.map(c=>`<label><input type="checkbox" value="${esc(c)}" checked> ${esc(c)} (${equipos.filter(e=>e.cat===c&&e.est!=="Dado de baja").length})</label>`).join("");
   invNuevo.style.display="";iv_nom.focus();
@@ -1947,7 +1964,13 @@ function invNuevoForm(){
 async function invCrear(){
   const nom=iv_nom.value.trim();if(!nom)return iv_nom.focus();
   const cs=[...iv_cats.querySelectorAll("input:checked")].map(x=>x.value);
-  if(!cs.length)return alert("Selecciona al menos una categoría.");
+  if(!cs.length&&!(invEditId&&(invEvs.find(x=>x.id===invEditId)||{}).cerrado))return alert("Selecciona al menos una categoría.");
+  if(invEditId){
+    const v=invEvs.find(x=>x.id===invEditId);if(!v){invEditId=null;return;}
+    v.nom=nom;v.ubic=iv_ubic.value.trim();v.actUbic=iv_act.checked;v.foto=iv_foto.checked;
+    if(!v.cerrado){const nc=cs.length===cats.length?[]:cs;v.cats=nc;delete v.esperados;}
+    await guardarInvs();invNuevo.style.display="none";invVer=invEditId;invEditId=null;invPintar();render();toast("Inventario actualizado");return;
+  }
   const ev={id:"inv_"+Date.now().toString(36)+Math.random().toString(36).slice(2,6),nom,ubic:iv_ubic.value.trim(),actUbic:iv_act.checked,
     cats:cs.length===cats.length?[]:cs,foto:iv_foto.checked,creado:new Date().toISOString(),por:invUsuario(),cerrado:null,desc:[]};
   invEvs.push(ev);await guardarInvs();invSetActivo(ev.id);invVer=ev.id;invTab="pend";invNuevo.style.display="none";invPintar();render();
@@ -1970,7 +1993,7 @@ async function invCerrar(){
   await guardarInvs();if(invActivo()?.id===ev.id||!invActivo())invSetActivo(null);invPintar();render();
 }
 async function invReabrir(){const ev=invEvt();ev.cerrado=null;delete ev.esperados;await guardarInvs();invSetActivo(ev.id);invPintar();render();}
-async function invMarcar(id){const ev=invEvt();const r=await invRegistrar(id,ev);toast(invMsg(r).txt);invPintar();}
+async function invMarcar(id){const ev=invEvt();if(ev.foto&&!ev.cerrado){invFotoInput(id);return;}const r=await invRegistrar(id,ev);toast(invMsg(r).txt);invPintar();}
 async function invQuitar(id){
   const ev=invEvt(),e=equipos.find(x=>x.id===id);if(!e||!invReg(e,ev))return;
   if(!confirm(`¿Quitar el registro de S/N ${e.serie} de este inventario?`))return;
@@ -1999,22 +2022,35 @@ function invCodigo(txt){
 function invBuscar(cod){
   return equipos.find(x=>x.id===cod)||equipos.find(x=>x.serie===cod)||equipos.find(x=>limpiaSerie(x.serie)===limpiaSerie(cod));
 }
-async function invRegistrar(txt,ev){
+/* Guarda el registro del equipo en el evento (con su foto cuando el evento la exige) */
+function invRecortarFotos(e,evId){   // la nube admite ~1 MB por equipo: se quitan las fotos de inventarios más antiguos
+  while(JSON.stringify(e).length>900000){
+    const k=Object.keys(e.inv||{}).filter(x=>x!==evId&&e.inv[x].foto).sort((a,b)=>(e.inv[a].f||"").localeCompare(e.inv[b].f||""))[0];
+    if(!k)break;const c=Object.assign({},e.inv[k]);delete c.foto;e.inv[k]=c;
+  }
+}
+async function invGrabar(e,ev,foto){
+  const reg={f:new Date().toISOString(),por:invUsuario(),ubic:ev.ubic||""};if(foto)reg.foto=foto;
+  e.inv=Object.assign({},e.inv,{[ev.id]:reg});
+  if(ev.actUbic&&ev.ubic)e.ubic=ev.ubic;
+  invRecortarFotos(e,ev.id);await dbPut(e);render();
+  return {tipo:invEnAlcance(e,ev)?"ok":"fuera",e,ev};
+}
+async function invRegistrar(txt,ev,foto){
   ev=ev||invActivo();if(!ev)return {tipo:"sinev"};
   const cod=invCodigo(txt);if(!cod)return {tipo:"vacio"};
   const e=invBuscar(cod);
   if(!e){ev.desc=ev.desc||[];if(!ev.desc.includes(cod)){ev.desc.push(cod);await guardarInvs();}return {tipo:"desc",cod};}
   if(invReg(e,ev))return {tipo:"dup",e,ev};
-  e.inv=Object.assign({},e.inv,{[ev.id]:{f:new Date().toISOString(),por:invUsuario(),ubic:ev.ubic||""}});
-  if(ev.actUbic&&ev.ubic)e.ubic=ev.ubic;
-  await dbPut(e);render();
-  return {tipo:invEnAlcance(e,ev)?"ok":"fuera",e,ev};
+  if(ev.foto&&!foto)return {tipo:"foto",e,ev};   // aún no se guarda: primero hay que tomar la foto
+  return invGrabar(e,ev,foto);
 }
 function invMsg(r){
   const d=e=>`S/N ${e.serie} · ${[e.cat,e.marca,e.modelo].filter(Boolean).join(" ")}`;
   switch(r.tipo){
     case "ok":return {c:"ok",txt:"✓ Registrado: "+d(r.e)};
     case "fuera":return {c:"dup",txt:"⚠️ Registrado (fuera de alcance"+(r.e.est==="Dado de baja"?", dado de baja":"")+"): "+d(r.e)};
+    case "foto":return {c:"dup",txt:"📷 Falta la foto: "+d(r.e)};
     case "dup":return {c:"dup",txt:"↺ Ya estaba registrado: "+d(r.e)+" ("+fHora(invReg(r.e,r.ev).f)+")"};
     case "desc":return {c:"err",txt:"❓ QR no reconocido: "+r.cod};
     case "sinev":return {c:"err",txt:"No hay inventario en curso."};
@@ -2046,14 +2082,15 @@ function invFotoCargada(inp){
 }
 async function invGuardarFoto(id,data){
   const ev=invEvt()||invActivo(),e=equipos.find(x=>x.id===id);if(!ev||!e||ev.cerrado)return;
-  const g=invReg(e,ev);if(!g)return alert("Primero escanea o marca el equipo en este inventario.");
-  e.inv=Object.assign({},e.inv,{[ev.id]:Object.assign({},g,{foto:data})});
-  while(JSON.stringify(e).length>900000){   // la nube admite ~1 MB por equipo: se quitan las fotos de inventarios más antiguos
-    const k=Object.keys(e.inv).filter(x=>x!==ev.id&&e.inv[x].foto).sort((a,b)=>(e.inv[a].f||"").localeCompare(e.inv[b].f||""))[0];
-    if(!k)break;const c=Object.assign({},e.inv[k]);delete c.foto;e.inv[k]=c;
+  const g=invReg(e,ev);
+  if(!g){   // equipo escaneado que esperaba su foto: recién ahora se guarda
+    const r=await invGrabar(e,ev,data);
+    if(dScan.open){scMostrar(r);scAviso(r.tipo);}else toast(invMsg(r).txt);
+    if(dInv.open)invPintar();return;
   }
-  await dbPut(e);
-  const b=document.getElementById("scFotoBox");if(b&&dScan.open)b.innerHTML=scFotoHtml(e,ev);
+  e.inv=Object.assign({},e.inv,{[ev.id]:Object.assign({},g,{foto:data})});
+  invRecortarFotos(e,ev.id);await dbPut(e);
+  const b=document.getElementById("scFotoBox");if(b)b.innerHTML=scFotoHtml(e,ev);
   if(dInv.open)invPintar();toast("📷 Foto guardada: S/N "+e.serie);
 }
 
@@ -2062,6 +2099,7 @@ async function invManual(){
   const ev=invActivo()||invEvt();if(!ev||ev.cerrado)return;
   const v=prompt("N° de serie del equipo:");if(!v||!v.trim())return;
   const r=await invRegistrar(v.trim(),ev);scMostrar(r);if(!dScan.open)toast(invMsg(r).txt);if(dInv.open)invPintar();
+  if(r.tipo==="foto"&&!dScan.open)invFotoInput(r.e.id);
 }
 
 /* ---------- Escáner de cámara ---------- */
@@ -2131,6 +2169,7 @@ const INV_COND=["Conforme","Dañado","Falta accesorio","Requiere calibración","
 let scTim={};
 function scForm(r){
   const e=r.e,ev=r.ev||invEvt()||invActivo();if(!e||!ev||ev.cerrado)return "";
+  if(!invReg(e,ev))return `<div class="scfoto" id="scFotoBox">${scFotoHtml(e,ev)}</div>`;
   const g=invReg(e,ev)||{},id=esc(e.id).replace(/'/g,"&#39;");
   const f=c=>`oninput="scDato('${id}','${c}',this.value)"`;
   return `<div class="scdat"><select onchange="scDato('${id}','cond',this.value,1)"><option value="">Condición…</option>${INV_COND.map(c=>`<option${g.cond===c?" selected":""}>${c}</option>`).join("")}</select>`+
@@ -2140,10 +2179,16 @@ function scForm(r){
 }
 function scFotoHtml(e,ev){
   const g=invReg(e,ev)||{},id=esc(e.id).replace(/'/g,"&#39;");
-  const falta=ev.foto&&!g.foto;
+  const falta=ev.foto&&!g.foto,pend=!invReg(e,ev);
+  if(pend)return `<button onclick="invFotoInput('${id}')">📷 Tomar foto y guardar</button><span style="color:#fdb022">El equipo se guarda al tomar la foto</span>`;
   return (g.foto?`<img src="${g.foto}">`:"")+`<button class="${falta?"":"sec"}" onclick="invFotoInput('${id}')">📷 ${g.foto?"Repetir foto":"Tomar foto"}</button>`+
     (falta?`<span style="color:#fdb022">Falta la foto de este inventario</span>`:g.foto?`<span style="color:#32d583">Foto lista</span>`:"");
 }
+function invEditarReg(id){
+  const ev=invEvt(),e=equipos.find(x=>x.id===id);if(!ev||!e||ev.cerrado||!invReg(e,ev))return;
+  regEdTit.textContent="S/N "+e.serie;regEdBody.innerHTML=scForm({e,ev});dRegEd.showModal();
+}
+dRegEd.addEventListener("close",()=>scFlush());
 function scDato(id,campo,valor,ya){
   const k=id+"|"+campo;if(scTim[k])clearTimeout(scTim[k].t);
   const go=()=>{delete scTim[k];const ev=invEvt()||invActivo(),e=equipos.find(x=>x.id===id);
